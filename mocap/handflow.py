@@ -53,7 +53,7 @@ def run(project,emit,result):
     from .models import BY_KEY
     from .motion_tools import result_is_current
     project=Path(project);selected=base_result(result)
-    if not has_handflow(selected):raise ValueError('Select a HandFlow result for finger inference.')
+    if not has_handflow(selected):raise ValueError('请为手指推断选择一个 HandFlow 结果。')
     state=json.loads((project/'project.json').read_text(encoding='utf-8'));fps=float(state.get('fps',30));n=state['frames']
     signature,payload=input_signature(project)
     cache=project/'handflow_prediction.json';record={}
@@ -74,7 +74,7 @@ def run(project,emit,result):
     if not cached:
         from .handflow_engine import infer
         rotations,valid,details=infer(project,emit,n)
-        if input_signature(project)[0]!=signature:raise ValueError('HandFlow inputs changed during inference. Run Reconstruct 3D again.')
+        if input_signature(project)[0]!=signature:raise ValueError('推理期间 HandFlow 输入发生了变化。请重新运行“重建 3D”。')
         name='handflow-prediction-'+uuid.uuid4().hex[:12]+'.npz'
         temporary=project/(name+'.partial.npz');np.savez(temporary,rotations=rotations,valid=valid);os.replace(temporary,project/name)
         record=dict(signature=signature,file=name,stat=file_stat(project/name),details=details)

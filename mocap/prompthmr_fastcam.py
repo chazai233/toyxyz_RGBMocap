@@ -23,7 +23,7 @@ def source_folder():
 
     value = read_settings(path()).get('prompthmr_fastcam_source')
     if not isinstance(value, str) or not Path(value).is_absolute():
-        raise ValueError('Choose the official FastCam source folder in PromptHMR Settings.')
+        raise ValueError('请在 PromptHMR 设置中选择官方 FastCam 源码文件夹。')
     return Path(value)
 
 
@@ -39,7 +39,7 @@ def source_files(folder):
             with file.open('rb') as stream:
                 contents = stream.read(256 * 1024 + 1).replace(b'\r\n', b'\n')
         except OSError as error:
-            raise ValueError(f'FastCam source is missing {name}. Use official revision {REVISION[:7]}.') from error
+            raise ValueError(f"FastCam 源码缺少 {name}。请使用官方版本 {REVISION[:7]}。") from error
         if hashlib.sha256(contents).hexdigest() != expected:
             raise ValueError(f'FastCam {name} differs from official revision {REVISION[:7]}.')
         files[name] = contents

@@ -68,8 +68,8 @@ def refine(project,output,emit):
         gc.collect();torch.cuda.empty_cache()
         python=ROOT/'runtime_exmr/python.exe'
         if not python.is_file():python=ROOT/'.venv-exmr/Scripts/python.exe'
-        if not python.is_file():raise RuntimeError('HaMeR needs the base ExMR runtime. Run install.cmd to repair it.')
-        emit('info',message='FlowHMR HaMeR: every-frame fingers; ExMR crops and Gaussian smoothing. Body, wrists and trajectory are retained.')
+        if not python.is_file():raise RuntimeError('HaMeR 需要基础 ExMR 运行环境。请运行 install.cmd 修复。')
+        emit('info',message='FlowHMR HaMeR：逐帧手指；ExMR 裁剪和高斯平滑。保留身体、手腕和轨迹。')
         command=[str(python),'-I','-X','utf8',str(ROOT/'mocap/flow_hamer_entry.py'),str(project)]
         from collections import deque
         tail=deque(maxlen=20)
@@ -83,7 +83,7 @@ def refine(project,output,emit):
                 if child.wait():raise RuntimeError('FlowHMR HaMeR failed:\n'+''.join(tail)[-4000:])
             except BaseException:
                 child.kill();child.wait();raise
-        if hand_identity(project)!=identity:raise RuntimeError('HaMeR inputs changed during inference. Reconstruct 3D again.')
+        if hand_identity(project)!=identity:raise RuntimeError('推理期间 HaMeR 输入发生了变化。请重新运行“重建 3D”。')
     r,valid=load_hands(project,n)
     result=dict(output);result['rot6d']=output['rot6d'].clone()
     for side,offset in enumerate((22,37)):
@@ -123,10 +123,10 @@ def run(project,emit):
     clipped=np.maximum(0,np.minimum(boxes[:,:,2:],[W,H])-np.maximum(boxes[:,:,:2],0))
     valid=np.isfinite(boxes).all(-1)&(size.min(-1)>2)&(clipped.min(-1)>=4)&(clipped.prod(-1)/np.maximum(size.prod(-1),1)>=.1)
     def infer(low):
-        emit('progress',current=0,total=n,phase='hamer',message='Load HaMeR finger model')
+        emit('progress',current=0,total=n,phase='hamer',message='加载 HaMeR 手指模型')
         model=HamerHandFeatures(weights/'hamer',fp16=True,batch_size=4,num_workers=0,low_memory=low)
         rotations=np.tile(np.eye(3,dtype=np.float32),(n,2,15,1,1));batch_size=1 if low else 8
-        emit('info',message=f'HaMeR fingers: batch {batch_size} hand crop(s); FP16 network; ExMR crops; rotation Gaussian sigma=1 frame.')
+        emit('info',message=f"HaMeR 手指：每批 {batch_size} 个手部裁剪；FP16 网络；ExMR 裁剪；旋转高斯 sigma=1 帧。")
         try:
             cfg=model.cfg;mean=255*np.asarray(cfg.MODEL.IMAGE_MEAN);std=255*np.asarray(cfg.MODEL.IMAGE_STD)
             def batches():
@@ -157,7 +157,7 @@ def run(project,emit):
                             mirror=np.diag([-1.,1.,1.]);r=mirror@r@mirror
                         rotations[i,side]=Rotation.from_matrix(r).as_matrix()
                     model._tokens=None
-                    emit('progress',current=batch[-1][0]+1,total=n,phase='hamer',message='HaMeR: infer every-frame fingers')
+                    emit('progress',current=batch[-1][0]+1,total=n,phase='hamer',message='HaMeR：逐帧推断手指')
         finally:
             model.close();del model;gc.collect();torch.cuda.empty_cache()
         return rotations
@@ -176,5 +176,5 @@ def run(project,emit):
     finally:temp.unlink(missing_ok=True)
     load_hands(project,n)
     atomic_json(project/'flow_hamer_receipt.json',dict(identity=identity,output=file_stat(target)))
-    emit('progress',current=n,total=n,phase='hamer',message='HaMeR finger smoothing complete')
-    emit('info',message=f'HaMeR finger pass: {time.monotonic()-started:.2f} s; peak allocated VRAM {torch.cuda.max_memory_allocated()/2**30:.2f} GiB; peak worker RAM {psutil.Process().memory_info().peak_wset/2**30:.2f} GiB.')
+    emit('progress',current=n,total=n,phase='hamer',message='HaMeR 手指平滑完成')
+    emit('info',message=f"HaMeR 手指处理：{time.monotonic()-started:.2f} 秒；峰值已分配显存 {torch.cuda.max_memory_allocated()/2**30:.2f} GiB；工作进程峰值内存 {psutil.Process().memory_info().peak_wset/2**30:.2f} GiB。")

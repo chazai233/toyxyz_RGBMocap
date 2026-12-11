@@ -5,7 +5,7 @@ import math
 
 def duration(seconds):
     seconds=max(0,math.ceil(seconds));minutes,seconds=divmod(seconds,60);hours,minutes=divmod(minutes,60)
-    return f'{hours}h {minutes:02d}m' if hours else f'{minutes}m {seconds:02d}s' if minutes else f'{seconds}s'
+    return f"{hours}小时 {minutes:02d}分" if hours else f"{minutes}分 {seconds:02d}秒" if minutes else f'{seconds}s'
 
 
 class TaskProgress:
@@ -48,14 +48,14 @@ class TaskProgress:
     def status(self,now,queued):
         elapsed=max(0,now-self.started)
         count=self.completed+1+len(queued)
-        prefix=f'Step {self.completed+1}/{count}'
+        prefix=f"步骤 {self.completed+1}/{count}"
         measured=self.total>0 and self.current>0
         percent=min(100,round(100*self.current/self.total)) if measured else None
-        left=None;scope='Step'
+        left=None;scope='本步'
         if measured and self.current>=self.total:
-            state='Finalizing';left_text='Remaining: estimating'
+            state='正在收尾';left_text='剩余：估算中'
         else:
-            state=f'{percent}%' if percent is not None else 'Working'
+            state=f'{percent}%' if percent is not None else '处理中'
             # An old rate must not keep promising the same deadline in a stall.
             if self.rate and self.total>self.current and now-self.samples[-1][0]<=10:
                 left=(self.total-self.current)/self.rate
@@ -64,6 +64,6 @@ class TaskProgress:
             if job_left is not None and job_left<1:job_left=None
             estimates=[estimate if estimate is not None else self.history.get(key) for key,estimate in queued]
             if job_left is not None and all(e is not None for e in estimates):
-                left=job_left+sum(estimates);scope='Total'
-            left_text=f'{scope} left ~{duration(left)}' if left is not None else 'Remaining: estimating'
-        return f'{prefix} · {state} · {left_text} · Elapsed {duration(elapsed)}',percent
+                left=job_left+sum(estimates);scope='总'
+            left_text=f"{scope}剩余 ~{duration(left)}" if left is not None else '剩余：估算中'
+        return f"{prefix} · {state} · {left_text} · 已用时 {duration(elapsed)}",percent

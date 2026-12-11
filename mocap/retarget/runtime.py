@@ -11,8 +11,11 @@ def blender():
     if found:candidates.append(Path(found))
     # Development discovery only; packaged applications use the managed runtime.
     if not getattr(__import__('sys'),'frozen',False):
-        candidates+=sorted(Path('C:/BlenderLauncher/Blender/stable').glob('blender-4.5*/blender.exe'))
-        candidates+=sorted(Path('C:/Program Files/Blender Foundation').glob('Blender 4.5/blender.exe'))
+        # 4.5 LTS first (the pinned runtime), then Blender 5.x installs.
+        for pattern in ('blender-4.5*','blender-5.*'):
+            candidates+=sorted(Path('C:/BlenderLauncher/Blender/stable').glob(pattern+'/blender.exe'))
+        for pattern in ('Blender 4.5','Blender 5.*'):
+            candidates+=sorted(Path('C:/Program Files/Blender Foundation').glob(pattern+'/blender.exe'))
     for p in candidates:
         if p.is_file():return p.resolve()
-    raise RuntimeError('Character runtime is missing. Install the character-enabled application package, or set RGBMOCAP_BLENDER to Blender 4.5 LTS blender.exe.')
+    raise RuntimeError('缺少角色运行时。请安装包含角色功能的应用程序包，或将 RGBMOCAP_BLENDER 设置为 Blender 4.5 LTS 或 Blender 5.x（已适配 5.3）的 blender.exe。')

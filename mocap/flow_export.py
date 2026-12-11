@@ -82,7 +82,7 @@ def prepare(project,emit=lambda *a,**k:None,kind='initial'):
     from .motion_tools import result_is_current,RESULTS
     from .camera_alignment import read as read_alignment
     if kind not in ('initial','corrected_initial'):raise ValueError('Unsupported FlowHMR preview result')
-    if not result_is_current(project,kind):raise ValueError('FlowHMR inference is incomplete or outdated. Run Reconstruct 3D before preparing its preview.')
+    if not result_is_current(project,kind):raise ValueError('FlowHMR 推理不完整或已过期。准备其预览前请先运行“重建 3D”。')
     state=json.loads((project/'project.json').read_text(encoding='utf-8'));n=state['frames'];fps=float(state['fps'])
     alignment=read_alignment(project)
     placement={'camera_alignment':alignment} if alignment is not None else {}
@@ -130,7 +130,7 @@ def prepare(project,emit=lambda *a,**k:None,kind='initial'):
                 vertices=mesh(dict(rot6d=params['rot6d'][0,at:finish],shapes=shape,trans=params['trans'][0,at:finish]))['vertices'].numpy()
                 if not np.isfinite(vertices).all():raise ValueError('Non-finite SMPL-H surface')
                 surface[at:finish]=vertices
-                if at%128==0:emit('progress',current=finish,total=n,message='Prepare selected native SMPL-H surface')
+                if at%128==0:emit('progress',current=finish,total=n,message='准备所选的原生 SMPL-H 表面')
             from .source_surface import native_endpoints
             surface_endpoints=native_endpoints(surface)
             for first in range(0,n,64):
@@ -164,7 +164,7 @@ def prepare(project,emit=lambda *a,**k:None,kind='initial'):
                 facing_errors.append(np.rad2deg(np.arccos(np.clip(np.sum(anatomical*expected,axis=-1),-1,1))))
                 roots[first:end]=joints[:,0];locals_out[first:end]=local;points[first:end]=posed[:,:22]
                 frames[first:end]=np.eye(4);frames[first:end,:,:3,:3]=world@binding['basis'];frames[first:end,:,:3,3]=posed
-                emit('progress',current=end,total=n,message='Prepare native SMPL-H and export bones')
+                emit('progress',current=end,total=n,message='准备原生 SMPL-H 及导出骨骼')
         if distal_error>1e-5:raise ValueError('Wrist or ankle orientation changed during FlowHMR retargeting')
         offsets,neighbors=adjacency(mesh.faces.astype(np.uint32),6890)
         np.savez(project/files['raw_asset'],faces=mesh.faces.astype(np.uint32),offsets=offsets,neighbors=neighbors,vertex_count=np.array(6890))

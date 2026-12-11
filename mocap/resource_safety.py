@@ -5,9 +5,7 @@ from pathlib import Path
 
 ENV = 'RGB_MOCAP_RESOURCE_SAFETY'
 MAX_BYTES = 64 * 1024
-HELP = ('Stop when RAM headroom is low and limit VRAM allocation. Disable to bypass '
-        'these limits; actual memory shortages may cause processing failure or system '
-        'slowdowns. Automatic batching, Low Memory and OOM recovery remain enabled.')
+HELP = ('当内存余量过低时停止，并限制显存分配。禁用则绕过这些限制；实际内存不足可能导致处理失败或系统变慢。自动批处理、低内存和 OOM 恢复仍然启用。')
 
 
 def enabled():
@@ -24,9 +22,9 @@ def path(root=None):
 
 def read_settings(target):
     if not target.exists():return {}
-    if target.stat().st_size > MAX_BYTES:raise ValueError('Local settings exceed the size limit.')
+    if target.stat().st_size > MAX_BYTES:raise ValueError('本地设置超出大小限制。')
     value = json.loads(target.read_text(encoding='utf-8'))
-    if not isinstance(value, dict):raise ValueError('Invalid local settings.')
+    if not isinstance(value, dict):raise ValueError('无效的本地设置。')
     return value
 
 
@@ -45,16 +43,15 @@ def update(values, root=None):
         if value is None:settings.pop(key, None)  # None removes a preference
         else:settings[key] = value
     if len(json.dumps(settings, ensure_ascii=False, indent=2).encode('utf-8')) > MAX_BYTES:
-        raise ValueError('Local settings exceed the size limit.')
+        raise ValueError('本地设置超出大小限制。')
     atomic_json(target, settings)
 
 
 def save(value, root=None):
-    if not isinstance(value, bool):raise ValueError('Invalid Resource Safety selection.')
+    if not isinstance(value, bool):raise ValueError('无效的资源安全选项。')
     update({'resource_safety': value}, root)
 
 
 def message(value):
-    return ('Resource Safety: ON. RAM headroom stopping and VRAM allocation limits are enabled.' if value else
-            'Resource Safety: OFF. RAM headroom stopping and VRAM allocation limits are disabled. '
-            'Automatic batching, Low Memory and actual OOM recovery remain enabled.')
+    return ('资源安全：开。已启用内存余量停止和显存分配上限。' if value else
+            '资源安全：关。已禁用内存余量停止和显存分配上限。自动批处理、低内存和实际 OOM 恢复仍然启用。')

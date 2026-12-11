@@ -51,7 +51,7 @@ def export_retargeted(path, source_names, rest_positions, rest_rotations, positi
         transform = validate_transform(transform)
         positions = positions @ transform[:3, :3].T + transform[:3, 3]
         rotations = transform[:3, :3] @ rotations
-    emit('progress', stage='save_fbx', current=0, total=0, message='Retargeting motion to the UE5 mannequin')
+    emit('progress', stage='save_fbx', current=0, total=0, message='正在将动作重定向到 UE5 人体模型')
     local_p, local_r = retarget(source_names, rest_positions, rest_rotations, positions, rotations,
                                target, in_place=in_place, source_tip_local=source_tip_local)
     write(path, target, local_p, local_r, fps, emit, skin=skin)

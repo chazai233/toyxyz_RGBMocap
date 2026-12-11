@@ -10,43 +10,42 @@ CHOICES = 'character_export'
 class CharacterExportDialog(QDialog):
     def __init__(self,kind,parent=None):
         super().__init__(parent)
-        self.setWindowTitle('Export Character')
+        self.setWindowTitle('导出角色')
         self.setMinimumWidth(max(440,self.fontMetrics().horizontalAdvance('M')*32))
         layout=QVBoxLayout(self);form=QFormLayout();layout.addLayout(form)
         self.format=QComboBox();self.format.addItem('FBX (.fbx)','fbx')
         if kind=='pmx':self.format.addItem('VMD (.vmd)','vmd')
-        form.addRow('Format',self.format)
-        self.position_label = QLabel('Position')
+        form.addRow('格式',self.format)
+        self.position_label = QLabel('位置')
         self.vmd_placement = QComboBox()
-        self.vmd_placement.addItem('Keep original position', 'original')
-        self.vmd_placement.addItem('Place at origin', 'origin')
-        self.vmd_placement.addItem('In Place', 'in-place')
+        self.vmd_placement.addItem('保持原始位置', 'original')
+        self.vmd_placement.addItem('放置到原点', 'origin')
+        self.vmd_placement.addItem('原地', 'in-place')
         self.position_label.setBuddy(self.vmd_placement)
-        self.vmd_placement.setToolTip('Place at origin centers the first frame and keeps travel. In Place removes horizontal root travel. Both keep height and rotation.')
+        self.vmd_placement.setToolTip('“放置到原点”会将第一帧居中并保留位移；“原地”会移除水平根位移。两者都保留高度和旋转。')
         form.addRow(self.position_label, self.vmd_placement)
-        self.root_motion_label = QLabel('Root Motion Bone')
+        self.root_motion_label = QLabel('根运动骨骼')
         self.vmd_root_bone = QComboBox()
-        self.vmd_root_bone.addItem('Automatic', 'auto')
-        self.vmd_root_bone.addItem('Current root', 'root')
-        self.vmd_root_bone.addItem('Center (センター)', 'center')
+        self.vmd_root_bone.addItem('自动', 'auto')
+        self.vmd_root_bone.addItem('当前根骨骼', 'root')
+        self.vmd_root_bone.addItem('中心 (センター)', 'center')
         self.root_motion_label.setBuddy(self.vmd_root_bone)
         self.vmd_root_bone.setToolTip(
-            'Automatic uses Center when Foot IK is enabled and the PMX supports independent foot goals. '
-            'Otherwise it uses Current root. Center puts root motion on センター and leaves the master root free for placement.'
+            '启用脚部 IK 且 PMX 支持独立的脚部目标时，“自动”使用“中心”；否则使用“当前根骨骼”。“中心”会将根运动放在 センター 上，让主根骨骼可自由用于摆放位置。'
         )
         form.addRow(self.root_motion_label, self.vmd_root_bone)
-        self.vmd_foot_ik = QCheckBox('Export Foot IK (Experimental)')
-        self.vmd_foot_ik.setToolTip('Keep foot IK enabled for the entire take on compatible PMX legs. Check the resulting knee and foot poses after import.')
+        self.vmd_foot_ik = QCheckBox('导出脚部 IK（实验性）')
+        self.vmd_foot_ik.setToolTip('在兼容的 PMX 腿部上，整个片段保持启用脚部 IK。导入后请检查膝部和脚部姿势。')
         form.addRow(self.vmd_foot_ik)
-        self.mesh=QCheckBox('Include character mesh');self.mesh.setChecked(True)
-        self.mesh.setToolTip('Checked: save the character mesh and skeleton animation. Unchecked: save only the skeleton and animation.')
+        self.mesh=QCheckBox('包含角色网格');self.mesh.setChecked(True)
+        self.mesh.setToolTip('勾选：保存角色网格和骨架动画。不勾选：只保存骨架和动画。')
         layout.addWidget(self.mesh)
         self.face_export = FaceExportControls(shape_keys=True)
         layout.addWidget(self.face_export)
         self.note=QLabel();self.note.setWordWrap(True);layout.addWidget(self.note)
         buttons=QDialogButtonBox(QDialogButtonBox.Save|QDialogButtonBox.Cancel)
         buttons.accepted.connect(self.accept);buttons.rejected.connect(self.reject);layout.addWidget(buttons)
-        self.defaults_button = buttons.addButton('Defaults', QDialogButtonBox.ResetRole)
+        self.defaults_button = buttons.addButton('默认值', QDialogButtonBox.ResetRole)
         self.defaults_button.clicked.connect(self.reset_defaults)
         self.initial_choices = control_values(self.remembered_controls())
         self.kept_choices=restore(self.remembered_controls(),CHOICES)
@@ -55,11 +54,11 @@ class CharacterExportDialog(QDialog):
     def accept(self):
         options=self.options()
         if options['export_face'] and options['face_format']=='shape_keys' and not options['include_mesh']:
-            QMessageBox.warning(self,'Export Character','Character shape keys need FBX with the character mesh.');return
+            QMessageBox.warning(self,'导出角色','角色形态键需要带角色网格的 FBX。');return
         try:remember(self.remembered_controls(),CHOICES,self.kept_choices)
         except (OSError,ValueError) as error:
             log=getattr(self.parent(),'log',None)
-            if log is not None:log.append('Cannot save export options: '+str(error))
+            if log is not None:log.append('无法保存导出选项：'+str(error))
         super().accept()
 
     def reset_defaults(self):
@@ -77,7 +76,7 @@ class CharacterExportDialog(QDialog):
         self.root_motion_label.setVisible(vmd)
         self.vmd_root_bone.setVisible(vmd)
         self.vmd_foot_ik.setVisible(vmd)
-        self.note.setText('Motion only, sampled at 30 fps for the same PMX model. Body and finger animation is saved; facial animation and physics are not generated.' if vmd else 'Save the retargeted motion. Each take is saved as a separate file.')
+        self.note.setText('仅动作，以 30 fps 为同一 PMX 模型采样。会保存身体和手指动画；不生成面部动画和物理。' if vmd else '保存重定向后的动作。每个片段保存为单独的文件。')
         self.layout().activate()
         self.fit_note()
         self.adjustSize()

@@ -30,7 +30,7 @@ def main(emit):
 
     model = BY_KEY['pear_geocalib']
     if sha256(model.path) != model.expected_sha256:
-        raise ValueError('Prepare Scene Gravity / GeoCalib in Model Manager.')
+        raise ValueError('请在模型管理器中准备“场景重力 / GeoCalib”。')
     torch.set_num_threads(4)
     free, total = torch.cuda.mem_get_info()
     torch.cuda.set_per_process_memory_fraction(gpu_memory_fraction(free, total))
@@ -56,7 +56,7 @@ def main(emit):
                 sigma = float(result['gravity_uncertainty'].reshape(-1)[0].cpu())
                 rows.append(dict(frame=int(frame), up_camera=up.tolist(),
                                  uncertainty_deg=float(np.degrees(sigma)), background_fraction=float(mask.mean())))
-                emit('progress', current=index, total=len(images), message=f'PromptHMR: GeoCalib {index}/{len(images)}')
+                emit('progress', current=index, total=len(images), message=f"PromptHMR：GeoCalib {index}/{len(images)}")
     finally:
         handle.remove()
     atomic_json(request.with_suffix('.json'), rows)

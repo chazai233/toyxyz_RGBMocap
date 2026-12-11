@@ -265,7 +265,7 @@ def discover(project, emit):
             registry.aliases = {key:value for key,value in registry.aliases.items() if key in live}
             if index%30 == 0 or index+1 == manifest['frames']:
                 db.commit()
-                emit('progress',stage='people',current=index+1,total=manifest['frames'],message=f'Finding people: {len(people)} tracks')
+                emit('progress',stage='people',current=index+1,total=manifest['frames'],message=f"正在查找人物：{len(people)} 条轨迹")
         db.commit()
         atomic_json(folder/'identity_decisions.json',registry.decisions)
         selected = publish_discovery(project, manifest, db, people, generation, digest,
@@ -307,7 +307,7 @@ def publish_discovery(project, manifest, db, people, generation, digest, method)
         entry.pop('last_frame',None);entry.pop('_thumbnail_quality',None)
         selected.append(entry)
     if not selected:
-        raise RuntimeError('No stable person was found. Use a clip with a visible person for at least a few frames.')
+        raise RuntimeError('未找到稳定的人物。请使用人物至少在几帧中可见的片段。')
     # First displayed person is gray and checked even if short-lived ghosts were filtered.
     selected[0]['checked'] = True;selected[0]['color'] = '#b5b5b5'
     state = dict(version=VERSION,input=media_receipt(project),fingerprint=digest,people=selected,
@@ -326,7 +326,7 @@ def prepare_person(project, ident, first, end, result, options, emit):
     state = load_people(root)
     person = next((p for p in state['people'] if p['id']==ident),None) if state else None
     if person is None:
-        raise ValueError('Person no longer exists. Run Find person again.')
+        raise ValueError('该人物已不存在。请重新运行“查找人物”。')
     observation_id=person.get('observation_id',ident)
     manifest = json.loads((root/'project.json').read_text(encoding='utf-8'))
     from .motion_tools import require_supported_project

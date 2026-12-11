@@ -19,7 +19,7 @@ def run(request, emit=lambda *a, **k: None):
     if request.stat().st_size>4*1024**2:raise ValueError('Export request is too large')
     spec=read(request);root=Path(spec['root']).resolve();target=Path(spec['target']).resolve()
     if target.suffix.lower()!='.blend' or target.parent.exists() or not target.parent.parent.is_dir():
-        raise ValueError('Choose a new Blender bundle folder')
+        raise ValueError('请选择一个新的 Blender 包文件夹')
     tracked={};checks=[]
     def track(path):
         path=Path(path);tracked[path]=file_stat(path);return path
@@ -41,7 +41,7 @@ def run(request, emit=lambda *a, **k: None):
             p=safe_child(root,take['project']);meta=read(track(p/'project.json'))
             source=selected_export(p,kind)
             if source is None or not result_is_current(p,kind) or not artifacts_current(p,kind):
-                raise ValueError(person['name']+': selected result is stale. Apply Correction or Prepare Preview first.')
+                raise ValueError(person['name']+'：所选结果已过期。请先执行“应用校正”或“准备预览”。')
             track(source);scene=context(root,p)
             if not np.allclose(scene['transform'],np.eye(4),atol=1e-6):raise ValueError('MAMMA actors must share one native world')
             first,end=map(int,meta['person_frames'])
@@ -49,7 +49,7 @@ def run(request, emit=lambda *a, **k: None):
             info=read(track(p/(kind+'_mesh.json')))
             if Path(info['frames_file']).name!=info['frames_file']:raise ValueError('Invalid mesh cache path')
             asset=track(Path(info['asset']));frames=track(p/info['frames_file'])
-            if info.get('version')!=1 or info['frames']!=end-first:raise ValueError('Prepare the current mesh preview first')
+            if info.get('version')!=1 or info['frames']!=end-first:raise ValueError('请先准备当前网格预览')
             for suffix in ('_mixamo.json','_artifacts.json'):
                 track(p/(kind+suffix))
             checks.append((p,source,scene))
@@ -68,7 +68,7 @@ def run(request, emit=lambda *a, **k: None):
             camera_jobs.append(dict(name=name,K=k.tolist(),world_to_camera=w2c.tolist(),width=media['width'],height=media['height'],video=f'videos/camera_{i+1:03}.mp4',source=video))
         for p,_,_ in checks:
             camera=read_camera(p)
-            if camera is None or not np.allclose(camera['world_to_camera'],camera_jobs[0]['world_to_camera'],atol=1e-6):raise ValueError('Primary camera changed. Prepare Preview first.')
+            if camera is None or not np.allclose(camera['world_to_camera'],camera_jobs[0]['world_to_camera'],atol=1e-6):raise ValueError('主相机已更改。请先执行“准备预览”。')
         required=sum(file_stat(c['source'])[0] for c in camera_jobs)+sum((a['end']-a['first'])*10475*12 for a in actors)+512*1024**2
         disk_check(target.parent.parent,required)
         bundle=Bundle(target,request);temporary=bundle.work
@@ -101,7 +101,7 @@ def run(request, emit=lambda *a, **k: None):
             job_actors.append(dict(name=a['name'],color=a['color'],first=a['first'],end=a['end'],cache=cache,geometry=stem+'.npz',fbx=stem+'.fbx'))
         job=dict(target=target.name,frames=n,fps=fps,actors=job_actors,cameras=[{k:v for k,v in c.items() if k!='source'} for c in camera_jobs],bounds=np.asarray(bounds).tolist())
         (temporary/'scene-job.json').write_text(json.dumps(job),encoding='utf8')
-        emit('progress',stage='save_blend_scene',current=0,total=0,message='Building MAMMA Blender scene')
+        emit('progress',stage='save_blend_scene',current=0,total=0,message='正在构建 MAMMA Blender 场景')
         build(temporary,'blend_multicam_scene.py',emit,'save_blend_scene')
         for path,stamp in tracked.items():
             if file_stat(path)!=stamp:raise ValueError('Scene inputs changed during export. Retry.')

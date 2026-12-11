@@ -59,7 +59,7 @@ def configuration():
             return folder
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
             continue
-    raise ValueError('Camera alignment support needs install.cmd.')
+    raise ValueError('相机对齐支持需要运行 install.cmd。')
 
 
 def activate():

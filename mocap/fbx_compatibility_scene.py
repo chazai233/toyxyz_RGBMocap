@@ -6,6 +6,19 @@ import sys
 
 import bpy
 
+
+def action_fcurves(owner):
+    """F-curves of owner's active action on Blender 4.5 and 5.x (layered actions)."""
+    anim = owner.animation_data
+    action = anim.action if anim else None
+    if action is None:
+        return []
+    if hasattr(action, 'fcurves'):  # Blender < 5.0 legacy API
+        return list(action.fcurves)
+    from bpy_extras import anim_utils
+    bag = anim_utils.action_get_channelbag_for_slot(action, anim.action_slot)
+    return list(bag.fcurves) if bag else []
+
 # Blender starts with its own Python paths. This entry point only imports the
 # pinned FBX sampler already used by character exports.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -36,7 +49,7 @@ def export(work):
     if fps_base != 1.0:
         # Blender 4.5 imports key times using render.fps alone. Bake at the
         # original frame rate by accounting for fps_base before sampling.
-        for curve in action.fcurves:
+        for curve in action_fcurves(arm):
             for key in curve.keyframe_points:
                 key.co.x /= fps_base
                 key.handle_left.x /= fps_base

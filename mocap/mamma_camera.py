@@ -46,7 +46,7 @@ def infer(work,job,emit):
             path=images_dir/f'{f:06}-{c}.png'
             if not write_image(str(path),im):raise OSError('Cannot prepare a VGGT input image.')
             paths.append(str(path));sizes.append((w,h,_balanced_target_shape(h/w,512,16)));camera_ids.append(c)
-    emit('progress',current=0,total=0,message=f'VGGT: estimate {len(entries)} fixed cameras from {len(paths)} background images')
+    emit('progress',current=0,total=0,message=f"VGGT：从 {len(paths)} 张背景图像估计 {len(entries)} 台固定相机")
     from .memory_mode import run as memory_run
     from .gpu_offload import load_vggt,release
     from .vggt_camera_opt import enabled, select
@@ -88,7 +88,7 @@ def infer(work,job,emit):
         _,_,vh=np.linalg.svd(A,full_matrices=False)
         X[first:first+len(u)]=vh[:,-1,:3]/vh[:,-1,3,None]
     X=X.reshape(*uv.shape[:3],3)
-    if not np.isfinite(X).all():raise ValueError('VGGT ray geometry is degenerate. Use manual camera calibration or better-separated views.')
+    if not np.isfinite(X).all():raise ValueError('VGGT 射线几何退化。请使用手动相机标定或分离度更好的视角。')
     import pickle
     with BY_KEY['mamma_vertices'].path.open('rb') as f:D=pickle.load(f).cpu().numpy()
     with np.load(BY_KEY['mamma_body'].path,allow_pickle=False) as z:neutral=D@z['v_template']
@@ -113,7 +113,7 @@ def infer(work,job,emit):
         cameras[entry['id']]=dict(intrinsic_matrix=KK[c].tolist(),extrinsics_matrix=np.column_stack((r,t)).tolist(),image_size=entry['size'],distortion_coeffs=[0.]*4)
     atomic_json(work/'camera-estimation.json',dict(assumed_height_m=job['options'].get('height_m',1.7),scale=scale,
         initial_frames=train.tolist(),gravity_source='GeoCalib background consensus',gravity_applied_before_3d_fit=True,
-        floor_is_measured=False,warning='VGGT-Omega camera geometry and GeoCalib background gravity are estimates. Metric scale assumes the reference person height; the initial sole datum is not measured ground.'))
+        floor_is_measured=False,warning='VGGT-Omega 相机几何和 GeoCalib 背景重力均为估计值。度量比例假设参考人物身高；初始脚底基准并非实测地面。'))
     return cameras
 
 

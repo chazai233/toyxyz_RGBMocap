@@ -172,7 +172,7 @@ def resolve(root,body=None):
         # Equal actor weighting prevents a long/overlapping take dominating.
         height=float(np.median([np.median(v) for v in estimates.values()])) if estimates else 0.
         if not estimates:warning='No reliable ground samples. Shared reference floor 0 m is used; adjust it manually if needed.'
-    if inputs(root)!=context or read_config(root)!=options:raise ValueError('Shared floor inputs changed; Apply Correction again.')
+    if inputs(root)!=context or read_config(root)!=options:raise ValueError('共享地面输入已更改；请重新点击“应用校正”。')
     record=dict(version=VERSION,options=options,inputs=context,floor=float(height),samples=samples,warning=warning,
         signature=signature(options,context,height),method='One common plane; equal-actor median of original motion sole estimates')
     atomic_json(root/'scene_floor_resolved.json',record)

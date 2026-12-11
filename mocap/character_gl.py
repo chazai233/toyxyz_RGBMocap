@@ -80,11 +80,11 @@ class CharacterRenderer(MeshRenderer):
                 for name,pixels in data['images'].items():
                     h,w=pixels.shape[:2]
                     limit=int(self.gl.glGetIntegerv(0x0D33))
-                    if max(w,h)>limit:raise ValueError(f'Original texture {w}x{h} exceeds this GPU limit ({limit}).')
+                    if max(w,h)>limit:raise ValueError(f"原始贴图 {w}x{h} 超出了此 GPU 的限制（{limit}）。")
                     image=QImage(pixels.data,w,h,w*4,QImage.Format_RGBA8888)
                     texture=QOpenGLTexture(image,QOpenGLTexture.GenerateMipMaps)
                     self.textures[name]=texture
-                    if not texture.isCreated():raise RuntimeError('Cannot allocate original character texture')
+                    if not texture.isCreated():raise RuntimeError('无法分配原始角色贴图')
                     texture.setMinificationFilter(QOpenGLTexture.LinearMipMapLinear)
                     texture.setMagnificationFilter(QOpenGLTexture.Linear)
                     texture.setWrapMode(QOpenGLTexture.Repeat)

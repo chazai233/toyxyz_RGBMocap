@@ -22,6 +22,10 @@ OPENGL_VIEW = os.environ.get("QT_QPA_PLATFORM") != "offscreen"
 ViewportBase = QOpenGLWidget if OPENGL_VIEW else QWidget
 
 
+# Display names for the English view keys used in code, saved projects and signals.
+VIEW_LABELS = {"Perspective": "透视", "Front": "前视图", "Back": "后视图", "Right": "右视图", "Left": "左视图",
+               "Top": "顶视图", "Bottom": "底视图", "Camera Preview": "相机预览"}
+
 class MotionView(ViewportBase):
     view_changed = Signal(str)
     GRID_HALF_EXTENT = 10.0
@@ -105,7 +109,7 @@ class MotionView(ViewportBase):
         self.foot_lock_activity = None
         self.hand_lock_activity = None
         self.people_scene=None
-        self.people_mode=False;self.scene_message='Loading shared scene...';self.scene_fit_root=None
+        self.people_mode=False;self.scene_message='正在加载共享场景...';self.scene_fit_root=None
         self.single_actor_visible=True
         self.scene_visible=set();self.scene_colors={};self.scene_selected=None
         self.scene_time=0.;self.scene_renderers={};self.scene_presented={}
@@ -269,7 +273,7 @@ class MotionView(ViewportBase):
         if missing or self.bone_error:
             painter.setPen(QColor(theme_color('#e0b06c')))
             painter.drawText(self.rect().adjusted(18,105,-95,-80),Qt.AlignTop|Qt.TextWordWrap,
-                self.bone_error or 'Export bone overlay unavailable for this result. Use Prepare Preview / Apply Correction.')
+                self.bone_error or '此结果无法显示导出骨骼叠加。请使用“准备预览 / 应用校正”。')
 
     def draw_bone_entries(self,painter,entries,colors=None):
         colors=colors or {}
@@ -290,7 +294,7 @@ class MotionView(ViewportBase):
             for slot in list(self.bone_renderers):
                 if slot not in used:self.bone_renderers.pop(slot).close()
             self.bone_error=None
-        except Exception as error:self.bone_error='Cannot render bones: '+str(error)
+        except Exception as error:self.bone_error='无法渲染骨骼：'+str(error)
         finally:painter.endNativePainting()
 
     def set_mano_visible(self, visible):
@@ -320,7 +324,7 @@ class MotionView(ViewportBase):
                 self.draw_target(slot, asset, vertices, key, colors[side], transform, clear_depth=ordinal==0)
             self.mesh_error = None
         except Exception as error:
-            self.mesh_error = f"Cannot render MANO hands: {error}"
+            self.mesh_error = f"无法渲染 MANO 手部：{error}"
         finally:
             painter.endNativePainting()
         if self.mesh_error:
@@ -675,7 +679,7 @@ class MotionView(ViewportBase):
         except Exception as exc:self.character_error=str(exc)
         finally:painter.endNativePainting()
         if self.character_error:
-            painter.setPen(QColor(theme_color('#e0b06c')));painter.drawText(18,100,'Character: '+self.character_error[:160])
+            painter.setPen(QColor(theme_color('#e0b06c')));painter.drawText(18,100,'角色：'+self.character_error[:160])
         return drawn
 
     def paintEvent(self,event):
@@ -900,7 +904,7 @@ class MotionView(ViewportBase):
         if self.native_vertices is not None or self.native_required:
             if self.raw_asset is None or self.native_vertices is None:
                 painter.setPen(QColor(theme_color('#e0b06c')));painter.drawText(self.rect().adjusted(25,100,-25,-60),Qt.AlignCenter|Qt.TextWordWrap,
-                    'Target preview unavailable. Use Prepare Preview to build it without AI inference.');return
+                    '目标预览不可用。使用“准备预览”构建，无需 AI 推理。');return
             if OPENGL_VIEW:
                 painter.beginNativePainting()
                 try:
@@ -910,15 +914,15 @@ class MotionView(ViewportBase):
                         (self.body_color.redF(),self.body_color.greenF(),self.body_color.blueF()),
                         transform=None if self.camera_edit is None else self.camera_edit.transform)
                     self.mesh_presented_index=index;self.mesh_error=None
-                except Exception as error:self.mesh_error='Cannot render target: '+str(error)
+                except Exception as error:self.mesh_error='无法渲染目标：'+str(error)
                 finally:painter.endNativePainting()
                 if self.mesh_error:
                     painter.setPen(QColor(theme_color('#e0b06c')));painter.drawText(18,90,self.mesh_error)
             return
         if self.mesh_frames is None or self.mesh_asset is None:
-            message = "Mesh data unavailable. Click Prepare Mesh."
+            message = '网格数据不可用。请点击“准备网格”。'
         elif not OPENGL_VIEW:
-            message = "SMPL-X Mesh requires a native OpenGL viewport."
+            message = 'SMPL-X 网格需要原生 OpenGL 视口。'
         elif self.mesh_error:
             message = self.mesh_error
         else:
@@ -936,7 +940,7 @@ class MotionView(ViewportBase):
                     transform=None if self.camera_edit is None else self.camera_edit.transform)
                 self.mesh_presented_index = index
             except Exception as error:
-                self.mesh_error = "Cannot render SMPL-X Mesh: " + str(error)
+                self.mesh_error = '无法渲染 SMPL-X 网格：' + str(error)
             finally:
                 painter.endNativePainting()
             if not self.mesh_error:
@@ -980,7 +984,7 @@ class MotionView(ViewportBase):
                     used=set();drawn=0
                     for take,frame in actors:
                         if take.raw_asset is None or 'native' not in take.arrays:
-                            self.mesh_error='Target preview unavailable. Use Prepare Preview.';continue
+                            self.mesh_error='目标预览不可用。请使用“准备预览”。';continue
                         slot=(take.ident,str(take.project));used.add(slot)
                         asset=take.raw_asset['raw_asset']
                         color=QColor(self.scene_colors.get(take.ident,'#b5b5b5'))
@@ -1020,12 +1024,12 @@ class MotionView(ViewportBase):
                 for ident in list(self.scene_renderers):
                     if ident not in used:self.scene_renderers.pop(ident).close()
                 self.mesh_error=None
-            except Exception as error:self.mesh_error='Cannot render people scene: '+str(error)
+            except Exception as error:self.mesh_error='无法渲染人物场景：'+str(error)
             finally:painter.endNativePainting()
         elif not actors:
-            self._empty_people_notice='No checked person has motion at this time.\nCheck a person or reconstruct the selected result.'
+            self._empty_people_notice='当前时间没有已勾选人物的动作。\n请勾选人物或重建所选结果。'
         painter.setPen(QColor(theme_color('#bebebe')))
-        painter.drawText(18, ui_px(53),f'{len(actors)} people visible | Shared camera / world')
+        painter.drawText(18, ui_px(53),f"可见 {len(actors)} 个人物 | 共享相机 / 世界")
         warnings=self.people_scene.warnings
         if self.mesh_error or warnings:
             painter.setPen(QColor(theme_color('#e0b06c')))
@@ -1097,17 +1101,17 @@ class MotionView(ViewportBase):
             if self.mesh_error:
                 painter.setPen(QColor(theme_color('#e0b06c')));painter.drawText(self.rect().adjusted(18,80,-100,-80),Qt.AlignTop|Qt.TextWordWrap,self.mesh_error)
         elif not self.single_actor_visible:
-            self._empty_people_notice=f'{self.actor_name} is hidden. Check it in the Track tab to show.'
+            self._empty_people_notice=f"{self.actor_name} 已隐藏。在“追踪”标签页中勾选以显示。"
         elif self.joints is None and not (self.character_workspace and self.character_workspace.characters):
             painter.setPen(QColor(theme_color("#bcbcbc")))
             painter.drawText(self.rect().adjusted(25, 30, -25, -30), Qt.AlignCenter | Qt.TextWordWrap,
-                             "No motion loaded\n\nReconstruct a motion or open a project\nto compare the initial and refined animation.")
+                             '未加载动作\n\n重建动作或打开项目\n以比较初始动画与优化后的动画。')
         elif self.first_person_hands is not None:
             index=min(self.index,len(self.first_person_hands)-1)
             bone_actors=None
             self.draw_mano_hands(painter, index)
             painter.setPen(QColor(theme_color("#bebebe")))
-            painter.drawText(18,ui_px(53),f"Frame {index+1} / {len(self.first_person_hands)}")
+            painter.drawText(18,ui_px(53),f"第 {index+1} / {len(self.first_person_hands)} 帧")
         elif self.joints is not None:
             index = min(self.index, len(self.joints) - 1)
             joints = self.joints[index, :22]
@@ -1158,7 +1162,7 @@ class MotionView(ViewportBase):
             self.draw_mesh(painter,index)
             bone_actors=None
             painter.setPen(QColor(theme_color("#bebebe")))
-            painter.drawText(QRectF(18, ui_px(39), self.width() - 36, ui_px(20)), Qt.AlignLeft, f"Frame {index + 1} / {len(self.joints)}")
+            painter.drawText(QRectF(18, ui_px(39), self.width() - 36, ui_px(20)), Qt.AlignLeft, f"第 {index + 1} / {len(self.joints)} 帧")
             painter.drawText(QRectF(18, ui_px(60), self.width() - 36, ui_px(20)), Qt.AlignLeft,
                              f"X {joints[0, 0]:+.2f}   Z {joints[0, 2]:+.2f} m")
         edit = self.camera_edit or self.first_person_camera_edit
@@ -1186,7 +1190,7 @@ class MotionView(ViewportBase):
                 draw_objects(self, painter, OPENGL_VIEW, not characters_drawn and not self.people_scene and self.joints is None)
             except (RuntimeError, OSError, ValueError, KeyError, TypeError) as exc:
                 painter.setPen(QColor('#e0b06c'))
-                painter.drawText(18, 124, f'Cannot display object tracks. {exc}')
+                painter.drawText(18, 124, f"无法显示物体轨迹。{exc}")
         # Final independent depth layer: exported bones stay above characters,
         # with the same ordering whether Bone Overlay was on or off previously.
         self.draw_bones(painter,bone_actors)
@@ -1201,7 +1205,7 @@ class MotionView(ViewportBase):
             painter.drawText(self.rect().adjusted(25,60,-25,-60),Qt.AlignCenter|Qt.TextWordWrap,
                 self._empty_people_notice)
         painter.setPen(QColor(theme_color("#dedede")))
-        painter.drawText(18, ui_px(23), "User Perspective" if self.view_name == "Perspective" else self.view_name + " Perspective")
+        painter.drawText(18, ui_px(23), "用户透视" if self.view_name == "Perspective" else VIEW_LABELS.get(self.view_name, self.view_name))
         if correction_plane_visible:
             from .floor_overlay import COLOR,label
             title,status=label(self.correction_floor,self.grid_floor,self.correction_floor_auto,
@@ -1217,7 +1221,7 @@ class MotionView(ViewportBase):
         hint_font.setPixelSize(ui_px(11))
         painter.setFont(hint_font)
         painter.setPen(QColor(theme_color("#999999")))
-        hint = "LMB: Orbit  |  MMB / RMB: Pan  |  Wheel: Zoom  |  Double-click: Frame"
+        hint = '左键：旋转  |  中键 / 右键：平移  |  滚轮：缩放  |  双击：全部显示'
         hint_width = max(0, self.width() - 30)
         hint = painter.fontMetrics().elidedText(hint, Qt.ElideRight, hint_width)
         painter.drawText(QRectF(15, self.height() - ui_px(43), hint_width, ui_px(17)), Qt.AlignLeft | Qt.AlignVCenter, hint)
@@ -1225,7 +1229,7 @@ class MotionView(ViewportBase):
         painter.setPen(QColor(theme_color("#a8a8a8")))
         if self.show_grid or self.first_person_hands is None:
             painter.drawText(QRectF(15, self.height() - ui_px(26), self.width() - 30, ui_px(20)), Qt.AlignRight,
-                             f"Grid Y {self.grid_floor:+.3f} m | 20 m | 0.25 / 1 m | Y up")
+                             f"网格 Y {self.grid_floor:+.3f} m | 20 m | 0.25 / 1 m | Y 轴向上")
         # Six clickable axis endpoints, drawn back to front in camera space.
         _, basis = self.camera()
         origin = QPointF(self.width() - 56, 58)

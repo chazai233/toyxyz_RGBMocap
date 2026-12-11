@@ -74,10 +74,10 @@ def _load_model(torch):
     from .models import BY_KEY, ready
     asset = BY_KEY[MODEL_KEY]
     if not ready(asset):
-        raise RuntimeError('Download RIFE 4.9 in Model Manager or turn off RIFE Frame Interpolation.')
+        raise RuntimeError('请在模型管理器中下载 RIFE 4.9，或关闭“RIFE 帧插值”。')
     payload = asset.path.read_bytes()
     if hashlib.sha256(payload).hexdigest() != asset.expected_sha256:
-        raise RuntimeError('RIFE 4.9 failed SHA-256 verification. Reimport the model in Model Manager.')
+        raise RuntimeError('RIFE 4.9 未通过 SHA-256 校验。请在模型管理器中重新导入模型。')
     if not torch.cuda.is_available():
         raise RuntimeError('RIFE Frame Interpolation requires a CUDA-capable GPU. Turn off RIFE to use standard conversion.')
     spec = importlib.util.spec_from_file_location('rgbmocap_rife', ROOT / 'third_party/RIFE/network.py')
@@ -123,7 +123,7 @@ def _frames(reader, writer, times, start, count, cuts, shape, model, torch, emit
                 image = model(a, b, phase)[0].permute(1, 2, 0).clamp(0, 1).mul(255).round().byte().cpu().numpy()
             writer.write(image.tobytes())
             if emit and (frame % 15 == 0 or frame + 1 == count):
-                emit('progress', current=frame + 1, total=count, message='RIFE interpolation to 30 fps')
+                emit('progress', current=frame + 1, total=count, message='RIFE 插帧到 30 fps')
     # Consume any remaining lookahead to let FFmpeg close its pipe normally.
     reader.read(stride)
 
@@ -134,7 +134,7 @@ def convert(source, target, start, count, *, layout='even', emit=None, cancelled
     from .video import executable, probe
 
     if emit:
-        emit('progress', current=0, total=count, message='Preparing RIFE interpolation')
+        emit('progress', current=0, total=count, message='正在准备 RIFE 插帧')
     model = None
     try:
         model = _load_model(torch)
@@ -168,7 +168,7 @@ def convert(source, target, start, count, *, layout='even', emit=None, cancelled
                 raise ValueError('RIFE output frame count or frame rate does not match the requested trim.')
             output.replace(target)
     except torch.OutOfMemoryError as error:
-        raise RuntimeError('RIFE ran out of GPU memory. Close other GPU apps or turn off RIFE to use standard conversion.') from error
+        raise RuntimeError('RIFE 的 GPU 内存不足。请关闭其他占用 GPU 的程序，或关闭 RIFE 使用标准转换。') from error
     finally:
         del model
         torch.cuda.empty_cache()

@@ -194,7 +194,7 @@ def run(project, cfg, emit):
     try:
         (folder / '.rgbmocap-soma-correction').touch(exist_ok=False)
         if not torch.cuda.is_available() or torch.__version__ != cfg['torch']:
-            raise RuntimeError('The verified GEM-X CUDA runtime is unavailable. Run Setup_GEMX.cmd.')
+            raise RuntimeError('经验证的 GEM-X CUDA 运行环境不可用。请运行 Setup_GEMX.cmd。')
         torch.set_num_threads(configure_worker_cpu(STAGE))
         torch.cuda.set_per_process_memory_fraction(gpu_memory_fraction(*torch.cuda.mem_get_info()))
         cache = HOME / 'cache/gemx/warp'
@@ -209,7 +209,7 @@ def run(project, cfg, emit):
         rest = rig['rest'][indices, :3, 3].copy()
         with (project / RECEIPT).open(encoding='utf-8') as stream:
             source = json.load(stream)
-        emit('progress', stage=STAGE, message='Motion Correction: reading native SOMA support geometry')
+        emit('progress', stage=STAGE, message='动作校正：读取原生 SOMA 支撑几何')
         with geometry_assets(source['models'], cache) as assets, np.load(project / PARAMETERS, allow_pickle=False) as archive:
             params = {name: torch.from_numpy(archive[name]) for name in ('identity_coeffs', 'scale_params', 'transl')}
             engine = MotionGeometry(str(assets), device='cuda', chunk_size=16)
@@ -235,7 +235,7 @@ def run(project, cfg, emit):
                 inputs = dict(probes=probes, palms=palms)
                 from .body_contacts import enabled
                 if enabled(options):
-                    emit('progress', stage=STAGE, message='Motion Correction: reading SOMA body contact surface')
+                    emit('progress', stage=STAGE, message='动作校正：读取 SOMA 身体接触表面')
                     weights = layer.public_skinning_weights().detach().cpu().numpy()[:, 1:]
                     inputs.update(body_plan(neutral, surface, weights, rig['parents'], indices, rest))
                     if options['hand_floor_guard']:
@@ -261,7 +261,7 @@ def run(project, cfg, emit):
                 corrected._mmap.close()
         if (not current(project) or file_stat(project / RECEIPT) != stamp or contact_revision(project, 'initial') != revision
                 or correction_options(manifest(project).get('correction'), model='gemx') != options):
-            raise ValueError('Correction inputs changed while processing. Apply Correction again.')
+            raise ValueError('处理期间校正输入发生了变化。请重新点击“应用校正”。')
         previous = selected(project, ignore_contacts=True, ignore_options=True)
         predecessor = previous[0].name if previous else None
         atomic_json(project / RECORD, dict(version=1, generation=folder.name, predecessor=predecessor,
@@ -315,7 +315,7 @@ def bake(layer, adapter, params, rig, raw, folder, solved_local, shift, indices,
                 raise ValueError('SOMA correction produced non-finite geometry.')
             pose[start:stop] = transforms
             mesh[start:stop] = vertices
-            emit('progress', stage=STAGE, current=stop, total=n, message='Motion Correction: baking SOMA bones and surface')
+            emit('progress', stage=STAGE, current=stop, total=n, message='动作校正：烘焙 SOMA 骨骼和表面')
     finally:
         pose.flush()
         pose._mmap.close()

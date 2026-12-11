@@ -43,9 +43,9 @@ def run(request, emit):
     data = read(request)
     target = Path(data['target'])
     if target.suffix.lower() != '.fbx' or not target.parent.is_dir() or target.is_dir():
-        raise ValueError('Choose an FBX file in an existing folder.')
+        raise ValueError('请在已存在的文件夹中选择一个 FBX 文件。')
     if destination_stamp(target) != data['target_stamp']:
-        raise ValueError('The destination changed. Choose the export file again.')
+        raise ValueError('目标位置已更改。请重新选择导出文件。')
     work = partial(target, request)
     work.mkdir()
     try:

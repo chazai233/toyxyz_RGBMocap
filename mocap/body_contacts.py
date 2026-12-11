@@ -38,7 +38,7 @@ CONFIG = dict(speed=.30, seat_speed=.60, leverage=2., wrist_move=.10, rate=.03, 
 # Strong accepts faster-moving patches and bridges short dropouts (a higher contact height let a knee that is still
 # coming down start a contact early). Root, leg and arm goals are the same for all presets.
 PRESETS = {'weak': dict(tolerance=.7, speed=.20, minimum=.25), 'normal': {}, 'strong': dict(speed=.40, gap=4)}
-WARNING = 'Body Contact applies to Flat Ground only.'
+WARNING = '身体接触仅适用于平坦地面。'
 # A seated pelvis / buttock at the frame's lowest point is not a jump: the flight test (a whole-body rise) does not
 # exclude it. Its lowest point rolls while the actor rocks, so its speed gate is looser.
 SEAT_KINDS = ('hip', 'thigh')

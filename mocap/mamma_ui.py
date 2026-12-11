@@ -21,7 +21,7 @@ def saved_camera_preview(root, project, state, entry):
     if saved is not None:
         path = (project / saved['path']).resolve()
         if root is None or not path.is_relative_to(root.resolve()) or path == root.resolve():
-            raise ValueError('Invalid saved MAMMA preview camera path.')
+            raise ValueError('已保存的 MAMMA 预览相机路径无效。')
         if path.is_file():
             return path, saved['first']
     path = Path(entry['path'])
@@ -83,7 +83,7 @@ class InputInspector(QThread):
                             fps=cap.get(cv2.CAP_PROP_FPS);frames=int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
                             w,h=int(cap.get(3)),int(cap.get(4));ok,im=cap.read()
                             if not cap.isOpened() or not ok or not math.isfinite(fps) or min(fps,frames,w,h)<=0:
-                                raise ValueError('Cannot read camera video: '+path.name)
+                                raise ValueError('无法读取相机视频：'+path.name)
                             # A bounded early sample is more useful than a black
                             # first frame in recordings that begin with lights off.
                             cap.set(cv2.CAP_PROP_POS_FRAMES,min(frames-1,round(fps)))
@@ -99,7 +99,7 @@ class InputInspector(QThread):
                     if not self.obsolete(kind,token):common_media([e for e,image in result])
                 if not self.obsolete(kind,token):self.finished_input.emit(kind,token,result)
             except Exception as error:
-                message=('Missing camera calibration field: '+str(error) if kind=='calibration' and isinstance(error,KeyError) else str(error))
+                message=('缺少相机标定字段：'+str(error) if kind=='calibration' and isinstance(error,KeyError) else str(error))
                 if not self.obsolete(kind,token):self.failed_input.emit(kind,token,message)
 
 
@@ -117,7 +117,7 @@ class MammaWorkspace:
         self.mamma_thumbnails.setWidgetResizable(True)
         self.mamma_thumbnails.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.mamma_thumbnails.setMaximumHeight(220)
-        self.mamma_thumbnails.setAccessibleName('MAMMA camera thumbnails')
+        self.mamma_thumbnails.setAccessibleName('MAMMA 相机缩略图')
         inner=QWidget();self.mamma_thumbnail_grid=QGridLayout(inner)
         self.mamma_thumbnail_grid.setContentsMargins(4,4,4,4);self.mamma_thumbnail_grid.setSpacing(4)
         for c in range(4):self.mamma_thumbnail_grid.setColumnStretch(c,1)
@@ -133,11 +133,11 @@ class MammaWorkspace:
         page=QWidget();page.setProperty('motion_tool','mamma')
         box=QVBoxLayout(page);box.setContentsMargins(0,0,0,0)
         box.setSpacing(10);box.setAlignment(Qt.AlignTop)
-        box.addWidget(QLabel('Camera Calibration'))
+        box.addWidget(QLabel('相机标定'))
         self.mamma_camera_mode=QComboBox()
-        self.mamma_camera_mode.addItem('VGGT-Omega + GeoCalib (Automatic)','vggt')
-        self.mamma_camera_mode.addItem('Manual Camera Data','manual')
-        self.mamma_camera_mode.setToolTip('VGGT-Omega estimates fixed-camera placement. GeoCalib estimates background vertical direction before MAMMA 3D fitting. Manual uses your calibration without automatic gravity changes.')
+        self.mamma_camera_mode.addItem('VGGT-Omega + GeoCalib（自动）','vggt')
+        self.mamma_camera_mode.addItem('手动相机数据','manual')
+        self.mamma_camera_mode.setToolTip('VGGT-Omega 估计固定相机的位置。GeoCalib 在 MAMMA 3D 拟合前估计背景的竖直方向。“手动”使用你的标定数据，不做自动重力调整。')
         self.mamma_camera_mode.currentIndexChanged.connect(self.mamma_settings_changed)
         box.addWidget(self.mamma_camera_mode)
         self.mamma_vggt_opt=QCheckBox(LABEL)
@@ -145,29 +145,29 @@ class MammaWorkspace:
         self.mamma_vggt_opt.setToolTip(HELP)
         self.mamma_vggt_opt.toggled.connect(self.mamma_settings_changed)
         box.addWidget(self.mamma_vggt_opt)
-        self.mamma_camera_import=QPushButton('Import Camera Data...')
-        self.mamma_camera_import.setToolTip('Load JSON or MAMMA YAML calibration for these videos. Camera names must match filenames without extensions; use original image sizes and metres. See docs/MAMMA.md for the format and docs/samples/mamma-camera-example.json for a synthetic example.')
+        self.mamma_camera_import=QPushButton('导入相机数据...')
+        self.mamma_camera_import.setToolTip('为这些视频加载 JSON 或 MAMMA YAML 标定。相机名称必须与不含扩展名的文件名一致；请使用原始图像尺寸并以米为单位。格式见 docs/MAMMA.md，合成示例见 docs/samples/mamma-camera-example.json。')
         self.mamma_camera_import.clicked.connect(self.choose_mamma_calibration);box.addWidget(self.mamma_camera_import)
-        self.mamma_camera_note=QLabel('VGGT-Omega + GeoCalib (Automatic)');self.mamma_camera_note.setWordWrap(True)
+        self.mamma_camera_note=QLabel('VGGT-Omega + GeoCalib（自动）');self.mamma_camera_note.setWordWrap(True)
         self.mamma_camera_note.setMaximumHeight(72)
         self.mamma_camera_note.setTextFormat(Qt.PlainText)
         box.addWidget(self.mamma_camera_note)
         self.mamma_people=QSpinBox();self.mamma_people.setRange(0,8);self.mamma_people.setValue(0)
-        people_label=QLabel('People');people_label.setBuddy(self.mamma_people)
-        self.mamma_people.setAccessibleName('Number of people')
-        self.mamma_people.setToolTip('0 = automatically detect the number of people. Set 1-8 to specify how many people to track if someone is missed or a background person is included. Count each person once across all cameras. Find person is not needed.')
+        people_label=QLabel('人物');people_label.setBuddy(self.mamma_people)
+        self.mamma_people.setAccessibleName('人物数量')
+        self.mamma_people.setToolTip('0 = 自动检测人物数量。若有人被漏检或包含了背景人物，可设为 1-8 指定要追踪的人数。每个人在所有相机中只计一次。无需“查找人物”。')
         people_label.setToolTip(self.mamma_people.toolTip());box.addWidget(people_label)
         self.mamma_people.valueChanged.connect(self.mamma_settings_changed);box.addWidget(self.mamma_people)
         self.mamma_height=QDoubleSpinBox();self.mamma_height.setRange(.5,2.5);self.mamma_height.setDecimals(2);self.mamma_height.setValue(1.7);self.mamma_height.setSingleStep(.01)
-        self.mamma_height.setAccessibleName('Reference height in metres')
-        height_label=QLabel('Reference Height (m)');height_label.setBuddy(self.mamma_height)
-        self.mamma_height.setToolTip('VGGT has no absolute metric scale. Approximate standing height sets the scene scale. This estimate assumes visible, initially standing people; it does not force every actor to this height. Supplied metric calibration does not use this value.')
+        self.mamma_height.setAccessibleName('参考身高（米）')
+        height_label=QLabel('参考身高 (m)');height_label.setBuddy(self.mamma_height)
+        self.mamma_height.setToolTip('VGGT 没有绝对的度量尺度，大致的站立身高用于设定场景比例。此估计假设人物可见且一开始是站立的；不会强制每个演员都是这个身高。提供度量标定时不使用此值。')
         height_label.setToolTip(self.mamma_height.toolTip());box.addWidget(height_label)
         self.mamma_height.valueChanged.connect(self.mamma_settings_changed);box.addWidget(self.mamma_height)
-        self.mamma_setup_notice=QLabel('MAMMA runtime required. Open Model Manager > Runtime Setup.')
+        self.mamma_setup_notice=QLabel('需要 MAMMA 运行环境。请打开“模型管理器 > 运行环境设置”。')
         self.mamma_setup_notice.setWordWrap(True);set_appearance_style(self.mamma_setup_notice, 'color:#ffb45c')
         box.addWidget(self.mamma_setup_notice)
-        page.setToolTip('Open synchronized, fixed-camera videos of the same performance. All videos share one trim range, starting at the same time. Select a thumbnail to change the preview camera.')
+        page.setToolTip('打开同一场表演的同步、固定相机视频。所有视频共用一个裁剪范围，且从同一时间开始。选择缩略图可切换预览相机。')
         self.model_pages.addWidget(page)
 
     def mamma_worker(self):
@@ -191,7 +191,7 @@ class MammaWorkspace:
                     self.mamma_inspector.tokens[kind]=self.mamma_tokens[kind]=token
                     self.mamma_inspector.pending.pop(kind,None)
         self.mamma_thumbnails.hide()
-        self.slider.video_track_label='Source clip';self.slider._cache_key=None
+        self.slider.video_track_label='源片段';self.slider._cache_key=None
 
     def load_mamma_videos(self,paths,restore=None):
         if self.busy or self.contact_saving:return False
@@ -199,10 +199,10 @@ class MammaWorkspace:
             paths=video_paths(paths)
             self.stop_playback();self.mamma_pending=True;self._mamma_restore=restore
             self.mamma_tokens['videos']=self.mamma_worker().request('videos',paths)
-            self.status.setText('Checking camera videos and preparing thumbnails...')
+            self.status.setText('正在检查相机视频并准备缩略图...')
             self.update_readiness();return True
         except (OSError,ValueError) as error:
-            self.status.setText('Cannot open camera videos: '+str(error));return False
+            self.status.setText('无法打开相机视频：'+str(error));return False
 
     def mamma_input_ready(self,kind,token,result):
         if token!=self.mamma_tokens.get(kind):return
@@ -212,7 +212,7 @@ class MammaWorkspace:
                 self.mamma_calibration=result
                 self.mamma_camera_mode.setCurrentIndex(self.mamma_camera_mode.findData('manual'))
                 self.mamma_settings_changed()
-                self.status.setText('Camera calibration loaded: '+result['filename'])
+                self.status.setText('已加载相机标定：'+result['filename'])
             except (ValueError,KeyError,TypeError) as error:self.mamma_input_failed(kind,token,str(error))
             return
         self.mamma_pending=False
@@ -242,7 +242,7 @@ class MammaWorkspace:
             self.clear_preview();self.reset_people();self.project=None
             self.motion_view.auto_fit=True
             self.video_path=Path(entries[0]['path'])
-            self.setWindowTitle('RGB MoCap | MAMMA Multi-View Inputs')
+            self.setWindowTitle('RGB MoCap | MAMMA 多视角输入')
             for control in (self.htd_refine,self.footmr_refine,self.motion_correction):
                 control.blockSignals(True);control.setChecked(True);control.blockSignals(False)
             self.restore_correction_options({});self.active_result=self.selected_result()
@@ -261,7 +261,7 @@ class MammaWorkspace:
             self.source_offset,self.source_end=0.,info['duration']
         self.info=info
         self.slider.set_media(info['fps']);self.slider.setRange(0,info['frames']-1);self.slider.reset_trim()
-        self.slider.video_track_label=f'{len(entries)} cameras · common trim';self.slider._cache_key=None
+        self.slider.video_track_label=f"{len(entries)} 台相机 · 共同裁剪";self.slider._cache_key=None
         while self.mamma_thumbnail_grid.count():
             widget=self.mamma_thumbnail_grid.takeAt(0).widget()
             if widget:widget.deleteLater()
@@ -271,8 +271,8 @@ class MammaWorkspace:
             button.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
             button.setIconSize(QSize(100,48));button.setText(str(i+1));button.setMinimumWidth(0)
             button.setFixedHeight(88);button.setSizePolicy(QSizePolicy.Expanding,QSizePolicy.Fixed)
-            detail=str(path) if path is not None else 'Camera video unavailable'
-            button.setToolTip(entry['id']+'\n'+detail);button.setAccessibleName('Preview camera '+entry['id'])
+            detail=str(path) if path is not None else '相机视频不可用'
+            button.setToolTip(entry['id']+'\n'+detail);button.setAccessibleName('预览相机 '+entry['id'])
             button.setStyleSheet('QToolButton{background:#303030;border:1px solid #555;padding:3px;color:#ddd}QToolButton:checked{border:2px solid #8ac1ff;background:#385571}')
             button.clicked.connect(lambda checked=False,i=i:self.select_mamma_camera(i))
             self.mamma_thumbnail_grid.addWidget(button,i//4,i%4);self.mamma_thumbnail_buttons.append(button)
@@ -290,15 +290,15 @@ class MammaWorkspace:
         self.clip_changed(self.slider.clip_in,self.slider.clip_out)
         if self._mamma_missing_sources:
             count=sum(path is not None for path in thumbnail_paths)
-            self.status.setText(f'{count} camera previews available for the saved take. Restore the original videos to reconstruct.')
+            self.status.setText(f"已保存的片段有 {count} 个相机预览可用。如需重建，请恢复原始视频。")
         else:
-            self.status.setText(f'{len(entries)} camera videos loaded. Common trim applies to every camera; video starts must already be synchronized. Use synchronized views of the same performance, then Reconstruct 3D.')
+            self.status.setText(f"已加载 {len(entries)} 个相机视频。共同裁剪会应用到每台相机；各视频的起点必须已经同步。请使用同一场表演的同步视角，然后点击“重建 3D”。")
         self.mamma_settings_changed()
 
     def mamma_input_failed(self,kind,token,error):
         if token!=self.mamma_tokens.get(kind):return
         if kind=='videos':self.mamma_pending=False;self._mamma_restore=None
-        self.status.setText(('Cannot open camera videos: ' if kind=='videos' else 'Cannot import camera calibration: ')+error)
+        self.status.setText(('无法打开相机视频：' if kind=='videos' else '无法导入相机标定：')+error)
         self.update_readiness()
 
     @batch_readiness
@@ -314,7 +314,7 @@ class MammaWorkspace:
             if state.get('pipeline',{}).get('model')=='mamma':
                 path,first=saved_camera_preview(self.workspace_root,self.project,state,entry)
         if path is None or not path.is_file():
-            self.status.setText('Camera video unavailable: '+entry['id'])
+            self.status.setText('相机视频不可用：'+entry['id'])
             if self.mamma_active_camera >= 0:
                 self.mamma_thumbnail_buttons[self.mamma_active_camera].setChecked(True)
             return
@@ -322,7 +322,7 @@ class MammaWorkspace:
         self.mamma_thumbnail_buttons[index].setChecked(True)
         self._mamma_switching=True;self.video_readable=False
         opened=self.video_view.open(path,timeline_fps=self.info['fps'],timeline_start=first,reuse=True)
-        self.filename.setText(f"{len(self.mamma_inputs)} camera videos · {entry['id']} · common range {self.info['duration']:.2f} s")
+        self.filename.setText(f"{len(self.mamma_inputs)} 个相机视频 · {entry['id']} · 共同范围 {self.info['duration']:.2f} 秒")
         if not opened:self.mamma_video_ready(dict(fps=self.video_view.native_fps))
         self.update_readiness()
 
@@ -332,7 +332,7 @@ class MammaWorkspace:
             self.seek(self.slider.value());self.update_readiness();return True
         if self.model_choice.currentData()!='mamma' or not self.mamma_inputs:return False
         self.video_readable=True;self._mamma_switching=False
-        self.fps_label.setText(f"Camera {self.mamma_active_camera+1} · Source {info['fps']:.2f} | Timeline {self.info['fps']:.0f} fps")
+        self.fps_label.setText(f"相机 {self.mamma_active_camera+1} · 源 {info['fps']:.2f} | 时间轴 {self.info['fps']:.0f} fps")
         self.seek(self.slider.value())
         if self._mamma_resume:self._mamma_resume=False;self.toggle_play()
         self.update_readiness();return True
@@ -356,7 +356,7 @@ class MammaWorkspace:
             self.clear_mamma_inputs()
             self.restore_mamma_options(options)
             self.video_view.open(select_preview(project),(state['width'],state['height']))
-            self.status.setText('Camera videos are unavailable. Restore the original files to switch views.')
+            self.status.setText('相机视频不可用。请恢复原始文件以切换视角。')
             return
         if (self.mamma_inputs==entries and self._mamma_thumbnail_paths==thumbnail_paths
                 and self.mamma_thumbnail_buttons):
@@ -392,14 +392,14 @@ class MammaWorkspace:
             self.info=common_media(self.mamma_inputs);self.source_offset=0.;self.source_end=self.info['duration']
             self.slider.set_media(30.);self.slider.setRange(0,self.info['frames']-1)
             self.slider.set_clip(round(start*30),round(end*30));self.slider.setValue(round(frame*30))
-            self.slider.video_track_label=f'{len(self.mamma_inputs)} cameras · common trim'
+            self.slider.video_track_label=f"{len(self.mamma_inputs)} 台相机 · 共同裁剪"
             self.mamma_active_camera=-1;self.select_mamma_camera(0)
 
     def choose_mamma_calibration(self):
-        name,_=QFileDialog.getOpenFileName(self,'Import Camera Calibration','','Camera calibration (*.json *.yaml *.yml)')
+        name,_=QFileDialog.getOpenFileName(self,'导入相机标定','','相机标定 (*.json *.yaml *.yml)')
         if name:
             self.mamma_tokens['calibration']=self.mamma_worker().request('calibration',name)
-            self.status.setText('Checking camera calibration...')
+            self.status.setText('正在检查相机标定...')
 
     def mamma_options(self):
         return dict(camera_mode=self.mamma_camera_mode.currentData(),calibration=self.mamma_calibration,
@@ -407,13 +407,13 @@ class MammaWorkspace:
 
     def restore_mamma_options(self,options):
         if not isinstance(options,dict) or options.get('camera_mode','vggt') not in {'vggt','manual'}:
-            raise ValueError('Invalid saved MAMMA camera settings.')
+            raise ValueError('已保存的 MAMMA 相机设置无效。')
         opted=vggt_opt_enabled(options)
         people=options.get('people',0);height=options.get('height_m',1.7)
         if isinstance(people,bool) or not isinstance(people,int) or not 0<=people<=8:
-            raise ValueError('Invalid saved MAMMA person count.')
+            raise ValueError('已保存的 MAMMA 人数无效。')
         if isinstance(height,bool) or not isinstance(height,(int,float)) or not math.isfinite(height) or not .5<=height<=2.5:
-            raise ValueError('Invalid saved MAMMA reference height.')
+            raise ValueError('已保存的 MAMMA 参考身高无效。')
         self.mamma_people.blockSignals(True);self.mamma_height.blockSignals(True)
         self.mamma_people.setValue(int(options.get('people',0)));self.mamma_height.setValue(float(options.get('height_m',1.7)))
         self.mamma_people.blockSignals(False);self.mamma_height.blockSignals(False)
@@ -421,7 +421,7 @@ class MammaWorkspace:
         if self.mamma_calibration is not None and (not isinstance(self.mamma_calibration,dict) or
             not isinstance(self.mamma_calibration.get('filename'),str) or not isinstance(self.mamma_calibration.get('cameras'),dict)):
             self.mamma_calibration=None
-            raise ValueError('Invalid saved MAMMA calibration data.')
+            raise ValueError('已保存的 MAMMA 标定数据无效。')
         self.mamma_camera_mode.blockSignals(True)
         self.mamma_camera_mode.setCurrentIndex(max(0,self.mamma_camera_mode.findData(options.get('camera_mode','vggt'))))
         self.mamma_camera_mode.blockSignals(False)
@@ -437,8 +437,8 @@ class MammaWorkspace:
                 message=self.mamma_calibration['filename']
                 try:
                     if self.mamma_inputs:match_calibration(self.mamma_calibration,self.mamma_inputs)
-                except ValueError as error:message='Warning: '+str(error)
-            else:message='Import camera calibration to use Manual Camera Data.'
+                except ValueError as error:message='警告：'+str(error)
+            else:message='请导入相机标定以使用“手动相机数据”。'
         self.mamma_camera_note.setText(message[:240]+('…' if len(message)>240 else ''))
         self.mamma_camera_note.setToolTip(message)
         self.mamma_camera_note.setVisible(manual)
@@ -456,10 +456,10 @@ class MammaWorkspace:
         if self.busy or self.mamma_pending or self.contact_saving:return
         try:
             if len(self.mamma_inputs)<2:
-                raise ValueError('Use at least two synchronized fixed-camera videos for MAMMA reconstruction.')
+                raise ValueError('MAMMA 重建至少需要两个同步的固定相机视频。')
             missing_sources=[entry['id'] for entry in self.mamma_inputs if not Path(entry['path']).is_file()]
             if missing_sources:
-                raise ValueError('Restore the original camera videos to reconstruct: '+', '.join(missing_sources))
+                raise ValueError('请恢复原始相机视频以进行重建：'+', '.join(missing_sources))
             configuration()
             options=self.mamma_options()
             if options['camera_mode']=='manual':match_calibration(options['calibration'],self.mamma_inputs)
@@ -467,10 +467,10 @@ class MammaWorkspace:
                 from .mamma_gravity import support_identity
                 try:support_identity()
                 except (OSError,ValueError,KeyError,TypeError) as error:
-                    raise ValueError('Automatic MAMMA cameras need background gravity support. Close RGB MoCap and run install.cmd, then prepare Scene Gravity / GeoCalib in Model Manager.') from error
+                    raise ValueError('自动 MAMMA 相机需要背景重力支持。请关闭 RGB MoCap 并运行 install.cmd，然后在模型管理器中准备“场景重力 / GeoCalib”。') from error
             absent=[m for m in missing('mamma_assets') if options['camera_mode']!='manual' or m.key not in {'flow_vggt','pear_geocalib'}]
             if absent:
-                self.status.setText('Prepare the missing MAMMA models first.');self.open_model_manager();return
+                self.status.setText('请先准备缺失的 MAMMA 模型。');self.open_model_manager();return
             interpolation = self.selected_interpolation()
             if not self.ready_for_interpolation(interpolation):
                 return
@@ -482,35 +482,32 @@ class MammaWorkspace:
                                  correction=self.selected_correction_options()))
             self.start_jobs(jobs)
         except (OSError,ValueError,RuntimeError,KeyError) as error:
-            self.status.setText('Cannot start MAMMA: '+str(error))
+            self.status.setText('无法启动 MAMMA：'+str(error))
 
     def sync_mamma_controls(self):
         mamma=self.model_choice.currentData()=='mamma'
         self.find_person_button.setVisible(not mamma)
         from .people_ui import PEOPLE_HELP
         self.people_help_dialog.setText(
-            'MAMMA detects and matches people across the camera videos during Reconstruct 3D. Find person is not needed. '
-            'Set People to 0 for automatic detection, or 1-8 for the expected number of people. The first camera should show the intended people clearly.\n\n'
-            'After reconstruction, check rows to show people and select a row to edit its contact timings. '
-            'Right-click to rename; click the color square to change its preview color. Source motion is preserved.' if mamma else PEOPLE_HELP)
+            'MAMMA 会在“重建 3D”时于各相机视频中检测并匹配人物，无需“查找人物”。将“人物”设为 0 以自动检测，或设为 1-8 指定预期人数。第一台相机应清晰拍到目标人物。\n\n重建后，勾选行以显示人物，选中行可编辑其接触时间。右键单击可重命名；单击颜色方块可更改预览颜色。源动作会保留。' if mamma else PEOPLE_HELP)
         self.mamma_thumbnails.setVisible(mamma and len(self.mamma_inputs)>1)
         if mamma:
             self.run_button.setEnabled(not self.busy and self.video_readable and len(self.mamma_inputs)>=2
                                        and not self._mamma_missing_sources)
             self.find_person_button.setEnabled(False)
             self.models_button.setEnabled(not self.busy)
-            self.run_button.setToolTip('Reconstruct the same performance from two or more synchronized fixed-camera videos. No fixed camera-count maximum; available RAM and VRAM determine practical capacity. Uses SAM 2.1 masks, MAMMA FP32 landmarks, VGGT or supplied cameras and the full MAMMA body fit. No automatic video synchronization is performed.')
+            self.run_button.setToolTip('使用两个或更多同步的固定相机视频重建同一场表演。相机数量没有固定上限，实际容量取决于可用内存和显存。使用 SAM 2.1 遮罩、MAMMA FP32 标记点、VGGT 或提供的相机，以及完整的 MAMMA 身体拟合。不会自动同步视频。')
             try:
                 if self._mamma_missing_sources:
                     names=', '.join(self._mamma_missing_sources)
-                    raise ValueError('Restore original camera videos to reconstruct: '+names)
+                    raise ValueError('请恢复原始相机视频以进行重建：'+names)
                 from .mamma_runtime import configuration
                 configuration()
                 message=''
                 if self.mamma_inputs and len(self.mamma_inputs)<2:
-                    message='Reconstruction requires at least two synchronized camera videos.'
+                    message='重建至少需要两个同步的相机视频。'
                 elif self.project is not None and getattr(self,'_mamma_committed_options',None)!=self.mamma_options():
-                    message='Camera/person settings changed. Reconstruct 3D to apply; the previous motion is still displayed.'
+                    message='相机/人物设置已更改。请运行“重建 3D”以应用；当前仍显示之前的动作。'
                 self.mamma_setup_notice.setText(message);self.mamma_setup_notice.setVisible(bool(message))
             except (OSError,ValueError,RuntimeError) as error:
                 self.mamma_setup_notice.setText(str(error));self.mamma_setup_notice.show()
@@ -519,7 +516,7 @@ class MammaWorkspace:
             self.mamma_camera_mode.setEnabled(not self.busy)
             self.mamma_vggt_opt.setEnabled(not self.busy and self.mamma_camera_mode.currentData()!='manual')
         else:
-            self.run_button.setToolTip('Create 3D motion for checked people in the trimmed video range using the selected model.')
+            self.run_button.setToolTip('使用所选模型，在裁剪后的视频范围内为已勾选人物生成 3D 动作。')
         if self.mamma_pending:
             self.save_project_action.setEnabled(False);self.slider.trim_enabled=False;self.play_button.setEnabled(False)
             self.run_button.setEnabled(False);self.find_person_button.setEnabled(False)
@@ -531,7 +528,7 @@ class MammaWorkspace:
         if not entries:return False
         active=state.get('mamma_active_camera',0)
         if not isinstance(active,int) or not 0<=active<len(entries):
-            raise ValueError('Invalid saved preview camera.')
+            raise ValueError('已保存的预览相机无效。')
         options=state.get('models',{}).get('mamma',{}).get('settings',{}).get('mamma_options',{})
         self.restore_mamma_options(options)
         return self.load_mamma_videos([e['path'] for e in entries],restore=dict(

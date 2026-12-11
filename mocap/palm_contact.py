@@ -40,7 +40,7 @@ def apply(rest,source_root,source_quat,root,quat,offsets,fps,mode,floor,preset,m
     started=time.perf_counter();n=len(root)
     empty=dict(segments=[],automatic=[[],[]],contacts=0,warning='',method='Finite palm-only source-relative contact trajectories')
     if not enabled:return empty
-    if n<3:return dict(empty,warning='Short clip: original hand pose retained. Temporal hand correction needs at least three frames.')
+    if n<3:return dict(empty,warning='片段过短：保留原始手部姿势。时间手部校正至少需要三帧。')
     if preset not in PRESETS or mode not in ('flat','multi_level'):raise ValueError('Unsupported hand correction settings')
     if np.shares_memory(source_quat,quat):source_quat=source_quat.copy()
     points=np.empty((n,2,3));joints=np.empty((n,22,3))
@@ -57,7 +57,7 @@ def apply(rest,source_root,source_quat,root,quat,offsets,fps,mode,floor,preset,m
     for index,(s,e) in enumerate(cores):
         a=max(0,s-halo);b=min(n,e+halo);used=np.flatnonzero(planned[a:b]);end=min(b,a+int(used[-1])+extra+1);a=max(a,a+int(used[0])-extra);b=end
         q,report=solve(context,root[a:b],source_quat[a:b],ranges,tracks,fps,first=a);lo=max(s,a);hi=min(e,b);quat[lo:hi,arms]=q[lo-a:hi-a,arms]
-        tile_reports.append(dict(core=[s,e],input=[a,b],report=report));emit('progress',stage='correct',current=index+1,total=len(cores),phase='palm_contacts',message='Motion Correction: planning smooth palm contacts')
+        tile_reports.append(dict(core=[s,e],input=[a,b],report=report));emit('progress',stage='correct',current=index+1,total=len(cores),phase='palm_contacts',message='动作校正：规划平滑的手掌接触')
     after=np.empty_like(points);rotation_error=0.
     from scipy.spatial.transform import Rotation
     for a in range(0,n,256):

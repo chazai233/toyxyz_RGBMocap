@@ -15,9 +15,9 @@ def source_folder():
         try:
             prompthmr_fastcam.source_files(managed)
         except ValueError as error:
-            raise ValueError(f'{error} Run Setup_FastCam.cmd to repair FastCam.') from error
+            raise ValueError(f"{error} 请运行 Setup_FastCam.cmd 修复 FastCam。") from error
         return managed
     try:
         return prompthmr_fastcam.source_folder()
     except ValueError as error:
-        raise ValueError('Run Setup_FastCam.cmd to install FastCam for PromptHMR.') from error
+        raise ValueError('请运行 Setup_FastCam.cmd 为 PromptHMR 安装 FastCam。') from error

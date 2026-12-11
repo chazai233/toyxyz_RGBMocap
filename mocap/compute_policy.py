@@ -99,11 +99,11 @@ def memory_pressure_message(available,total,commit=None):
     """Report measured system pressure, never a predicted stage allocation."""
     reserve=ram_reserve(total)
     if available>=reserve and (commit is None or commit>=GIB):return None
-    detail=f'Available RAM {available/GIB:.2f} GiB (system reserve {reserve/GIB:.2f} GiB)'
-    if commit is not None:detail+=f'; Windows allocation headroom {commit/GIB:.2f} GiB'
+    detail=f"可用内存 {available/GIB:.2f} GiB（系统保留 {reserve/GIB:.2f} GiB）"
+    if commit is not None:detail+=f"；Windows 分配余量 {commit/GIB:.2f} GiB"
     from .memory_mode import GUIDANCE
-    return ('Processing stopped because available system memory is low. '+detail+
-            '. '+GUIDANCE+' Completed stages can be reused.')
+    return ('由于可用系统内存不足，处理已停止。'+detail+
+            '. '+GUIDANCE+' 已完成的阶段可以复用。')
 
 
 def retry_cuda(operation,batch,on_retry,oom_type=None,cleanup=None):
@@ -116,7 +116,7 @@ def retry_cuda(operation,batch,on_retry,oom_type=None,cleanup=None):
         try:
             return operation(batch)
         except oom_type:
-            if batch<=1:raise RuntimeError('Not enough GPU memory even at batch 1. Close GPU apps or trim the clip.') from None
+            if batch<=1:raise RuntimeError('即使批大小为 1，GPU 内存仍然不足。请关闭其他占用 GPU 的程序或裁剪片段。') from None
             failed=True
         if failed:
             batch=max(1,batch//2)
@@ -127,7 +127,7 @@ def retry_cuda(operation,batch,on_retry,oom_type=None,cleanup=None):
             from .memory_mode import effective_mode,announce
             if effective_mode()!='low_memory':
                 os.environ['RGB_MOCAP_EFFECTIVE_MODE']='low_memory'
-                announce('GPU inference','low_memory','Automatic recovery: reducing the image batch after CUDA memory pressure.')
+                announce('GPU 推理','low_memory','自动恢复：CUDA 内存紧张，正在减小图像批次。')
             on_retry(batch)
 
 

@@ -13,7 +13,7 @@ def publish(project, refit=False):
     manifest = project/"project.json"
     state = json.loads(manifest.read_text(encoding="utf-8"))
     if state.get("pipeline", {}).get("model") != "vidihand2":
-        raise ValueError("Select a ViDiHand2 project before preparing its preview.")
+        raise ValueError('准备预览前请先选择一个 ViDiHand2 项目。')
     take = project/(TILT_TAKE_NAME if refit else TAKE_NAME)
     data = load(take)
     if len(data["tracked"]) != state["frames"] or abs(float(data["fps"]) - state["fps"]) > .1:

@@ -222,7 +222,7 @@ def optimise(rest,root,quat,probes,shift,target_shift,offsets,active,transition,
         if b>end:w[end-a:]=.5+.5*np.cos(np.linspace(0,np.pi,b-end))
         summed[a:b]+=value*w[:,None];goals[a:b]+=local_offsets*w[:,None,None];weight[a:b]+=w;new_transition[a:b]|=local_transition
         reports.append(dict(core=[start,end],input=[a,b],report=report))
-        emit('progress',stage='correct',phase='contact_plan',current=len(reports),total=(n+core-1)//core,message='Motion Correction: planning smooth contact transitions')
+        emit('progress',stage='correct',phase='contact_plan',current=len(reports),total=(n+core-1)//core,message='动作校正：规划平滑的接触过渡')
     assert (weight>0).all()
     offsets[:]=goals/weight[:,None,None];transition[:]=new_transition
     return (summed/weight[:,None]).astype(shift.dtype),dict(bounded_contact_plan=dict(core=core,halo=halo,max_input_frames=max(x['input'][1]-x['input'][0] for x in reports),windows=reports))

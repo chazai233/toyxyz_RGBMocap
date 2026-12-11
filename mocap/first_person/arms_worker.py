@@ -39,7 +39,7 @@ def evidence(video, data, emit):
                 result[frame, side] = image_strip(image,data["hand_camera"][frame,side],data["K"][frame])
             if frame % 15 == 0 or frame+1 == len(tracked):
                 emit("progress", stage=STAGE, current=frame+1, total=len(tracked),
-                     message="Reading forearm directions from the video")
+                     message='正在从视频读取前臂方向')
     finally:
         capture.release()
     return result
@@ -133,7 +133,7 @@ def fit_automatic_arms(data, weights, cues, body, center):
 
 def estimate(project, emit, lengths=None, *, automatic=False):
     if not is_project(project):
-        raise ValueError("Open a reconstructed ViDiHand2 project to estimate arms.")
+        raise ValueError('请打开已重建的 ViDiHand2 项目以估计手臂。')
     take = project/TAKE_NAME
     video = project/"input.mp4"
     stamp = file_stat(take)
@@ -151,14 +151,14 @@ def estimate(project, emit, lengths=None, *, automatic=False):
     cues = evidence(video, data, emit)
     degrees = 0.
     if automatic:
-        emit("progress",stage=STAGE,message="Estimating a shared arm length from both wrist tracks")
+        emit("progress",stage=STAGE,message='正在根据双手腕轨迹估计共同的手臂长度')
         arms,degrees,lengths = fit_automatic_arms(data,weights,cues,body,center)
     else:
-        emit("progress", stage=STAGE, message="Solving and smoothing both elbows")
+        emit("progress", stage=STAGE, message='正在求解并平滑双肘')
         arms = fit_arms(data,body,center,cues,lengths)
     solved = int(np.isfinite(arms).all(axis=(2,3)).sum())
     if not solved and not automatic:
-        emit("progress",stage=STAGE,message="Checking alternative arm orientations")
+        emit("progress",stage=STAGE,message='正在检查其他手臂朝向')
         fallback = fallback_placement(data,weights,cues,lengths)
         if fallback is not None:
             degrees,body,center = fallback
@@ -166,8 +166,8 @@ def estimate(project, emit, lengths=None, *, automatic=False):
             solved = int(np.isfinite(arms).all(axis=(2,3)).sum())
     if not solved:
         upper, forearm = (length*100. for length in lengths)
-        retry = ("Turn off Auto Arm Length to enter lengths, or align the camera and apply again."
-                 if automatic else "Adjust the lengths or align the camera, then apply again.")
+        retry = ('关闭“自动手臂长度”以输入长度，或对齐相机后重新应用。'
+                 if automatic else '调整长度或对齐相机，然后重新应用。')
         raise ValueError(f"Arm IK found no valid pose at {upper:g} cm upper arm and {forearm:g} cm forearm. "
                          + retry)
     if file_stat(video) != video_stamp:
@@ -178,10 +178,10 @@ def estimate(project, emit, lengths=None, *, automatic=False):
     save_take(take, data, stamp)
     if automatic:
         upper,forearm = (value*100. for value in lengths)
-        emit("progress",stage=STAGE,message=f"Arm IK estimated {upper:g} cm upper arms and {forearm:g} cm forearms.")
+        emit("progress",stage=STAGE,message=f"手臂 IK 估计上臂 {upper:g} cm，前臂 {forearm:g} cm。")
     if degrees:
-        emit("progress",stage=STAGE,message=f"Arm IK used a {degrees:g} degree torso pitch correction.")
-    emit("progress",stage=STAGE,message=f"Arm IK solved {solved}/{int(data['tracked'].sum())} tracked hand poses.")
+        emit("progress",stage=STAGE,message=f"手臂 IK 使用了 {degrees:g} 度的躯干俯仰校正。")
+    emit("progress",stage=STAGE,message=f"手臂 IK 已求解 {solved}/{int(data['tracked'].sum())} 个追踪到的手部姿态。")
 
 
 def main(arguments, emit):

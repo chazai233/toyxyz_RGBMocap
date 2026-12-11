@@ -60,7 +60,7 @@ def extract_bounded(extractor,images,boxes,intrinsics,*,gpu_crops,placement,limi
             # The exception and its activation references are gone here.
             gc.collect();torch.cuda.empty_cache()
             limit=max(1,min(limit//2,count//2))
-            emit('info',message=f'SAM GPU memory pressure: retrying unpublished frames with batch {limit}.')
+            emit('info',message=f"SAM GPU 内存紧张：以批大小 {limit} 重试未发布的帧。")
             continue
         if hand_boxes is not None:
             if len(captured)!=1 or captured[0].shape!=(count,2,4):raise ValueError('Incomplete SAM hand boxes')

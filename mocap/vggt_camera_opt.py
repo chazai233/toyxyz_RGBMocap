@@ -5,8 +5,7 @@ from types import MethodType
 
 DEFAULT_ENABLED = True
 LABEL = 'VGGT-Ω OPT'
-HELP = ('Use less GPU memory for VGGT-Omega camera estimation. Uses PyTorch SDPA and BF16 '
-        'on supported GPUs. Turn off to use the standard path. Applies on Reconstruct 3D.')
+HELP = ('降低 VGGT-Omega 相机估计的 GPU 内存占用。在受支持的 GPU 上使用 PyTorch SDPA 和 BF16。关闭则使用标准路径。在“重建 3D”时生效。')
 FRAME_BATCH = 8
 
 
@@ -30,10 +29,10 @@ def available(device='cuda'):
 def select(requested, samples, emit):
     optimize = requested and available()
     if optimize:
-        emit('info', message='VGGT-Ω OPT: BF16 weights and PyTorch SDPA.')
+        emit('info', message='VGGT-Ω OPT：BF16 权重和 PyTorch SDPA。')
         return True, 4. + .065 * samples
     if requested:
-        emit('info', message='VGGT-Ω OPT requires native CUDA BF16. Using standard VGGT-Omega.')
+        emit('info', message='VGGT-Ω OPT 需要原生 CUDA BF16。改用标准 VGGT-Omega。')
     return False, 6. + .1 * samples
 
 

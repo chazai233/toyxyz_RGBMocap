@@ -106,12 +106,12 @@ class PreviewDecoder(QThread):
                             [cv2.CAP_PROP_N_THREADS, 2, cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 1500,
                              cv2.CAP_PROP_READ_TIMEOUT_MSEC, 1500])
                         if not capture.isOpened():
-                            raise ValueError("Cannot open the video.")
+                            raise ValueError('无法打开视频。')
                         width, height = int(capture.get(3)), int(capture.get(4))
                         length = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
                         fps = float(capture.get(cv2.CAP_PROP_FPS))
                         if width <= 0 or height <= 0 or length <= 0 or not math.isfinite(fps) or fps <= 0:
-                            raise ValueError("Cannot determine the video length and frame rate.")
+                            raise ValueError('无法确定视频长度和帧率。')
                         timing = preview_timing(path, length, fps)
                         length = timing['frames']
                         if self._obsolete(generation):
@@ -129,7 +129,7 @@ class PreviewDecoder(QThread):
                             if self._obsolete(generation, wanted):
                                 break
                             if not capture.grab():
-                                raise ValueError("Cannot read the frame.")
+                                raise ValueError('无法读取该帧。')
                             cursor += 1
                         if self._obsolete(generation, wanted):
                             continue
@@ -140,7 +140,7 @@ class PreviewDecoder(QThread):
                     ok, frame = capture.read()
                     cursor += 1
                     if not ok:
-                        raise ValueError(f"Cannot read video frame {wanted}.")
+                        raise ValueError(f"无法读取视频第 {wanted} 帧。")
                     if self._obsolete(generation, wanted):
                         continue
                     height, width = frame.shape[:2]

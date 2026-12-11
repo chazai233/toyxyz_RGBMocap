@@ -24,7 +24,7 @@ def file_stamp(path):
 def output_layout(video, viewport):
     """Keep both complete images; even MP4 dimensions, at most a 4K frame."""
     if min(video.width(), video.height(), viewport.width(), viewport.height()) <= 0:
-        raise ValueError('The video and 3D viewport must both be ready.')
+        raise ValueError('视频和 3D 视口都必须准备就绪。')
     height = viewport.height()
     left = height * video.width() / video.height()
     right = viewport.width()
@@ -80,7 +80,7 @@ class PreviewEncoder(QThread):
     def submit(self, index, video, viewport):
         with self.condition:
             if self.pending is not None or self.ending or self.stop_requested.is_set():
-                raise RuntimeError('Preview export is no longer accepting frames.')
+                raise RuntimeError('预览导出已不再接收帧。')
             self.pending = index, QImage(video), QImage(viewport)
             self.condition.notify()
 
@@ -109,7 +109,7 @@ class PreviewEncoder(QThread):
         try:
             from .video import executable
             if not math.isfinite(self.fps) or self.fps <= 0 or self.frames <= 0:
-                raise ValueError('Invalid preview video timing.')
+                raise ValueError('无效的预览视频时间。')
             left, right, height = self.layout
             command = [executable('ffmpeg'), '-hide_banner', '-loglevel', 'error', '-y',
                        '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{left + right}x{height}',
@@ -161,13 +161,13 @@ class PreviewEncoder(QThread):
                 return
             process.stdin.close()
             if process.wait(timeout=120):
-                raise RuntimeError('FFmpeg could not finish the preview video.')
+                raise RuntimeError('FFmpeg 无法完成预览视频。')
             if self.written != self.frames:
-                raise RuntimeError('Preview export ended before every frame was written.')
+                raise RuntimeError('预览导出在写完所有帧之前结束了。')
             if file_stamp(self.destination) != self.expected_destination:
-                raise RuntimeError('The destination changed during export. Choose another filename.')
+                raise RuntimeError('导出期间目标位置发生了变化。请选择其他文件名。')
             if not self.temporary.is_file() or self.temporary.stat().st_size == 0:
-                raise RuntimeError('FFmpeg did not produce a preview video.')
+                raise RuntimeError('FFmpeg 没有生成预览视频。')
             # Only this completed file replaces the chosen destination.
             with self.process_lock:
                 if self.stop_requested.is_set():
@@ -208,4 +208,4 @@ class PreviewEncoder(QThread):
                 try:
                     self.temporary.unlink(missing_ok=True)
                 except OSError as exc:
-                    self.error = (self.error or 'Preview export cancelled.') + '\nCannot remove temporary file: ' + str(exc)
+                    self.error = (self.error or '预览导出已取消。') + '\n无法删除临时文件：' + str(exc)

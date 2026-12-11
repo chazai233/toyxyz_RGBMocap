@@ -25,7 +25,7 @@ def face_weights(take,path,smooth):
     import numpy as np
     from ..face_export import character_weights
     if not take.get('source'):
-        raise ValueError('Character face needs the source take. Retarget the character again.')
+        raise ValueError('角色面部需要源片段。请重新重定向角色。')
     channels,weights=character_weights(take['source'],smooth=smooth)
     np.savez(path,channels=np.asarray(channels),weights=weights)
     return str(path)
@@ -56,7 +56,7 @@ def export_take(job, out, take, target, weights=None):
             if (root / SCENE_FILENAME).is_file():
                 from ..motion_tools import result_is_current
                 if kind and not result_is_current(source, kind):
-                    raise ValueError('Scene motion changed. Retarget the character again before exporting.')
+                    raise ValueError('场景动作已更改。导出前请重新重定向角色。')
                 if read_scene(root) is not None:
                     from ..scene_export import context
                     transform = context(root, source)['transform']
@@ -64,11 +64,11 @@ def export_take(job, out, take, target, weights=None):
         expected = receipt.get('source_stats', {}).get(str(correction_report))
         if correction_report.is_file():
             if expected is not None and file_stat(correction_report) != expected:
-                raise ValueError('Motion Correction changed. Retarget the character again before exporting.')
+                raise ValueError('动作校正已更改。导出前请重新重定向角色。')
             if root is not None and not receipt.get('shared_camera_contacts'):
                 correction = json.loads(correction_report.read_text(encoding='utf-8'))
                 if (correction.get('shared_floor') or {}).get('camera_aligned'):
-                    raise ValueError('This character uses an outdated adjusted floor. Retarget it again before exporting.')
+                    raise ValueError('此角色使用了过时的调整后地面。导出前请重新重定向。')
             if expected is not None:
                 aligned = align_auto_floor(transform, recorded_auto_floor(source, kind))
                 if aligned is not transform:
@@ -80,7 +80,7 @@ def remove_export_temp(path):
     try:
         path.unlink(missing_ok=True)
     except OSError as error:
-        report(f'Could not remove temporary export file {path}: {error}')
+        report(f"无法删除临时导出文件 {path}：{error}")
 
 
 def publish_face_takes(staged, targets):
@@ -126,7 +126,7 @@ def export_takes(job, out):
     takes, files = job['takes'], job['files']
     if not (job.get('export_face') and job.get('face_format') == 'shape_keys'):
         for i, (take, target) in enumerate(zip(takes, files), 1):
-            report(f'Exporting character take {i}/{len(takes)}')
+            report(f"正在导出角色片段 {i}/{len(takes)}")
             export_take(job, out, take, target)
         return
 
@@ -142,7 +142,7 @@ def export_takes(job, out):
     staged = [target.with_name(f'.rgbmocap-{uuid4().hex}.fbx') for target in targets]
     try:
         for i, (take, pending, face) in enumerate(zip(takes, staged, weights), 1):
-            report(f'Exporting character take {i}/{len(takes)}')
+            report(f"正在导出角色片段 {i}/{len(takes)}")
             export_take(job, out, take, pending, face)
         publish_face_takes(staged, targets)
     finally:
@@ -183,7 +183,7 @@ def main(args):
         asset=Path(job['asset']);kind=json.loads((asset/'import.json').read_text(encoding='utf-8'))['kind'];takes=[]
         for i,take in enumerate(job['takes']):
             folder=out/f'take-{i}';folder.mkdir()
-            report(f'Take {i+1}/{len(job["takes"])}: preparing selected source')
+            report(f'片段 {i+1}/{len(job["takes"])}：准备所选源')
             for name in [f'{kind}-rest.blend',f'{kind}-rig.json',f'{kind}-canonical.npz',f'{kind}-contact-geometry.npz','import.json']:
                 shutil.copy2(asset/name,folder/name)
             project=Path(take['project'])
@@ -201,22 +201,22 @@ def main(args):
                     files += [project/RECORD, folder_source/gemx_result.POSE, folder_source/gemx_result.MESH]
                 receipt=dict(frames=state['frames'],fps=state['fps'],source_stats=stamp(files))
                 diagnostic=dict(source='SOMA Native77',method='rest-relative')
-                report(f'Take {i+1}/{len(job["takes"])}: baking native SOMA motion')
+                report(f'片段 {i+1}/{len(job["takes"])}：烘焙原生 SOMA 动作')
                 invoke('bake_soma',folder,kind,project,folder_source)
             else:
                 from .pipeline import run
                 receipt=prepare(project,job['result'],folder)
-                report(f'Take {i+1}/{len(job["takes"])}: solving contact retargeting')
+                report(f'片段 {i+1}/{len(job["takes"])}：求解接触重定向')
                 diagnostic=run(folder,kind)
-                report(f'Take {i+1}/{len(job["takes"])}: baking body bones')
+                report(f'片段 {i+1}/{len(job["takes"])}：烘焙身体骨骼')
                 invoke('bake',folder,kind)
             if stamp(map(Path,receipt['source_stats']))!=receipt['source_stats']:
-                raise RuntimeError('Source changed during retargeting. Apply your changes and retarget again.')
+                raise RuntimeError('重定向期间源发生了变化。请应用更改后重新重定向。')
             atomic_json(folder/'receipt.json',dict(receipt,diagnostic=diagnostic))
             takes.append(dict(folder=f'take-{i}',start=take['start'],frames=receipt['frames'],fps=receipt['fps'],transform=take.get('transform'),source=take['project']))
         result=dict(takes=takes,source_name=job['source_name'],result=job['result'])
     result['seconds']=time.perf_counter()-start
     atomic_json(out/'complete.json',result)
-    report('Complete')
+    report('完成')
 
 if __name__=='__main__':main(sys.argv[1:])

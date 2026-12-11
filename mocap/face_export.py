@@ -123,7 +123,7 @@ def character_weights(project, smooth):
     archive = FaceArchive(root_for(project, state))
     person = state.get('person_id', 1)
     if person not in archive.index:
-        raise ValueError('Run Track Face for this person first.')
+        raise ValueError('请先为此人物运行“追踪面部”。')
     filtered = expression_values(archive, archive.index[person], smooth=smooth, frames=neutral_frames(archive))
     rows = [weights for *_, weights in expression_frames(archive, project, state, filtered)]
     return archive.channels, hold_missing(rows, len(archive.channels))
@@ -180,7 +180,7 @@ def publish(rows, emit):
             archive=archives[root]
             person=state.get('person_id',1)
             if person not in archive.index:
-                raise ValueError('Run Track Face for this person first.')
+                raise ValueError('请先为此人物运行“追踪面部”。')
             leading=bool(row.get('prepend_tpose')) if origin is None else combined_lead and abs(state['start']-origin)<1e-7
             offset=int(leading) if origin is None else round((state['start']-origin)*state['fps'])+int(combined_lead)
             suffix='_face' if origin is None or len(rows)==1 else f'_face_{ordinal:02d}'
@@ -197,7 +197,7 @@ def publish(rows, emit):
                 filtered = smoothed[key]
             written = write_sidecar(destination, archive, project, state, offset, leading,
                                     row.get('rig_name','Person '+str(person)), filtered=filtered)
-            emit('info', message=f'Exported face {extension[1:].upper()}: {written}', face_output=str(written))
+            emit('info', message=f"已导出面部 {extension[1:].upper()}：{written}", face_output=str(written))
         except (OSError,ValueError,KeyError,IndexError) as error:
             message = f'Face export for {row.get("rig_name","selected person")}: {error}'
             emit('info', message=message, face_error=message)

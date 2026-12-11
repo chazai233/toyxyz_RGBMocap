@@ -53,7 +53,7 @@ def link_models(root: Path) -> None:
             try:
                 target.symlink_to(source)
             except OSError as error:
-                raise RuntimeError("Keep the app and models on the same drive, or allow model links.") from error
+                raise RuntimeError('请将程序和模型放在同一个驱动器上，或允许模型链接。') from error
 
 
 def track(project: Path, emit) -> Path:
@@ -78,7 +78,7 @@ def track(project: Path, emit) -> Path:
     for index in range(total):
         ok, frame = video.read()
         if not ok:
-            raise RuntimeError(f"Cannot read video frame {index}.")
+            raise RuntimeError(f"无法读取视频第 {index} 帧。")
         prediction = model.predict(frame, device=0, conf=0.35, classes=0, verbose=False)[0]
         candidates = prediction.boxes.xyxy.detach().cpu().numpy()
         if len(candidates):
@@ -99,12 +99,12 @@ def track(project: Path, emit) -> Path:
             boxes.append(np.full(4, np.nan, dtype=np.float32))
             observed.append(False)
         if index % 10 == 0 or index == total - 1:
-            emit("progress", stage="track", current=index + 1, total=total, message="Tracking the actor in the video")
+            emit("progress", stage="track", current=index + 1, total=total, message='正在视频中追踪演员')
     video.release()
     box_array = np.asarray(boxes, dtype=np.float32)
     visible = np.flatnonzero(observed)
     if not len(visible):
-        raise RuntimeError("No actor was found. Choose a video with a visible full body.")
+        raise RuntimeError('未找到演员。请选择能看到完整身体的视频。')
     for component in range(4):
         box_array[:, component] = np.interp(np.arange(total), visible, box_array[visible, component])
     focal = float(np.hypot(width, height))
@@ -130,7 +130,7 @@ def pva(project: Path, emit) -> Path:
     # Retain only the active temporal window, including overlap, on CPU.
     sample = {"imgs": crops, "bbx_xyxy": boxes[None],
               "K_fullimg": torch.from_numpy(tracking["K"])[None, None].expand(1, len(boxes), 3, 3)}
-    emit("progress", stage="pva", current=0, total=len(boxes), message="Loading the temporal refinement model")
+    emit("progress", stage="pva", current=0, total=len(boxes), message='正在加载时间优化模型')
     model = load_full_model(BY_KEY["pva"].path, device="cuda:0")
     free_vram, _ = torch.cuda.mem_get_info()
     # Image encoding has no time dependency. Smaller batches preserve all 120
@@ -173,7 +173,7 @@ def pva(project: Path, emit) -> Path:
                     "overlap":30,"precision":"float32","reduced_after_oom":True,"crop_cache_frames":120})
             output=retry_cuda(lambda batch:self.inner(images.to('cuda:0'),boxes_xyxy.to('cuda:0'),intrinsics.to('cuda:0')),
                               spatial_batch,reduced)
-            emit("progress", stage="pva", current=min(self.completed, len(boxes)), total=len(boxes), message="Analyzing joints and motion changes")
+            emit("progress", stage="pva", current=min(self.completed, len(boxes)), total=len(boxes), message='正在分析关节和动作变化')
             return tuple(item.detach().cpu() for item in output)
 
     try:
@@ -222,7 +222,7 @@ def features(project: Path, emit, phase=None) -> Path:
     atomic_json(project/'gvhmr_preprocess_plan.json',plan)
     def progress(message):
         return lambda current,total:emit('progress',stage='features',message=message,current=current,total=total)
-    emit("progress", stage="gvhmr", message="Computing GVHMR joint observations", current=0, total=3)
+    emit("progress", stage="gvhmr", message='正在计算 GVHMR 关节观测', current=0, total=3)
     keypoint_path = project / "gvhmr_keypoints.pt"
     pose_cached=cached(project,state,keypoint_path.name)
     if pose_cached:
@@ -230,7 +230,7 @@ def features(project: Path, emit, phase=None) -> Path:
     else:
         pose = acquire(model_key("gv_pose",BY_KEY["vitpose"].path),VitPoseExtractor)
         kp = streamed_features(project,bbx,pose.extract,plan['image_batch'],plan['prefetch_batches'],
-            progress('Computing GVHMR joint observations'))
+            progress('正在计算 GVHMR 关节观测'))
         save_tensor(kp, keypoint_path)
         mark_complete(project,state,keypoint_path.name)
         del pose
@@ -239,7 +239,7 @@ def features(project: Path, emit, phase=None) -> Path:
     if phase=='pose':
         emit('complete',stage='features',output=str(keypoint_path),cached=pose_cached,elapsed=time.monotonic()-started)
         return keypoint_path
-    emit("progress", stage="gvhmr", message="Computing image features", current=1, total=3)
+    emit("progress", stage="gvhmr", message='正在计算图像特征', current=1, total=3)
     feature_path = project / "features.pt"
     feature_cached=cached(project,state,feature_path.name)
     if feature_cached:
@@ -247,7 +247,7 @@ def features(project: Path, emit, phase=None) -> Path:
     else:
         extractor = acquire(model_key("gv_features",BY_KEY["hmr2"].path),Extractor)
         features = streamed_features(project,bbx,lambda images,boxes: extractor.extract_video_features(images,boxes),
-            plan['image_batch'],plan['prefetch_batches'],progress('Computing GVHMR image features'))
+            plan['image_batch'],plan['prefetch_batches'],progress('正在计算 GVHMR 图像特征'))
         save_tensor(features, feature_path)
         mark_complete(project,state,feature_path.name)
         del extractor
@@ -284,7 +284,7 @@ def gvhmr(project: Path, emit) -> Path:
             "K_fullimg": torch.from_numpy(tracking["K"])[None].expand(len(bbx), 3, 3),
             "cam_angvel": torch.tensor([1, 0, 0, 0, 1, 0], dtype=torch.float32)[None].expand(len(bbx), 6),
             "f_imgseq": features_tensor}
-    emit("progress", stage="gvhmr", message="Reconstructing initial 3D motion", current=2, total=3)
+    emit("progress", stage="gvhmr", message='正在重建初始 3D 动作', current=2, total=3)
     from .gvhmr_attention import predict
     result=predict(model,data,project,emit)
     from hmr4d.utils.net_utils import detach_to_cpu
@@ -303,7 +303,7 @@ def refine(project: Path, emit) -> Path:
     args = argparse.Namespace(video=str(video), source="gvhmr", motion=str(project / "hmr4d_results.pt"),
                              static_cam=True, camera_traj=None, camera_intrinsics=str(project / "camera.pt"),
                              device="cuda:0", run_optimization=True, overwrite=True, vel_thr=None)
-    emit("progress", stage="refine", current=0, total=0, message="Refining the full motion sequence")
+    emit("progress", stage="refine", current=0, total=0, message='正在优化完整动作序列')
     aligned = align_inputs(load_gvhmr_result(args.motion), load_pva_targets(project / "pva_results.pt"),
                            video, static_cam=True, camera_traj=None, camera_intrinsics=args.camera_intrinsics)
     run_optimization(aligned, args, project, "smplx", torch.device("cuda:0"))

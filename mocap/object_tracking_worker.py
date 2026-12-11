@@ -20,10 +20,9 @@ def mose3_assets():
     source = Path(os.environ.get('RGB_MOCAP_MOSE3_SOURCE', ROOT / 'third_party' / 'MoSE3')).resolve()
     weights = Path(os.environ.get('RGB_MOCAP_MOSE3_WEIGHTS', MODELS / 'mose3')).resolve()
     if not (source / 'mose3' / 'models' / 'mose3.py').is_file():
-        raise ValueError(f'MoSE3 source is missing at {source}. Close RGB MoCap and run Setup_MoSE3.cmd, '
-                         'or check RGB_MOCAP_MOSE3_SOURCE if you use a custom source folder.')
+        raise ValueError(f"在 {source} 找不到 MoSE3 源码。请关闭 RGB MoCap 并运行 Setup_MoSE3.cmd；若使用自定义源码文件夹，请检查 RGB_MOCAP_MOSE3_SOURCE。")
     if not all((weights / name).is_file() for name in ('model.safetensors', 'config.json')):
-        raise ValueError('MoSE3 files are missing. Open FlowHMR > Model Manager and download the optional MoSE3 model.')
+        raise ValueError('缺少 MoSE3 文件。请打开“FlowHMR > 模型管理器”并下载可选的 MoSE3 模型。')
     return source, weights
 
 
@@ -65,7 +64,7 @@ def sam_masks(request, folder, emit):
         weights = MODELS / 'sam31/sam3.1_multiplex_fp16.safetensors'
     overlay = location(runtime_root())
     activate(overlay)
-    emit('status', message='Loading SAM 3.1…')
+    emit('status', message='正在加载 SAM 3.1…')
     engine = predictor(weights, overlay)
     # Corrective clicks and short clips are sensitive to the inference schedule.
     # Preserve the SAM engine's configured grounding batch size.
@@ -83,7 +82,7 @@ def sam_masks(request, folder, emit):
                 break
         done.add(frame)
         if len(done) % 5 == 0 or len(done) == count:
-            emit('progress', current=len(done), total=count, message='Tracking SAM 3.1 masks')
+            emit('progress', current=len(done), total=count, message='正在追踪 SAM 3.1 遮罩')
 
     with torch.inference_mode(), offload_tracking(engine):
         for index, (seed, points) in enumerate(anchors):
@@ -384,7 +383,7 @@ def track_objects(request, folder, emit):
         raise ValueError('Finish marking MoSE3 points on each frame before starting 3D tracking.')
     if 'mose_points' in request and not manual:
         raise ValueError('Mark MoSE3 points on the SAM mask before starting 3D tracking.')
-    emit('status', message='Loading MoSE3…')
+    emit('status', message='正在加载 MoSE3…')
     dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else None
     model = MoSE3.from_pretrained(str(weights), strict=True).eval()
     model._rigidity_head = lambda *args: None
@@ -554,22 +553,22 @@ def track_objects(request, folder, emit):
                             rod_directions[frame], rod_directed[frame] = rods[frame]
                         manual_fit[frame] = explicit
                         valid[frame] = True
-            emit('progress', current=run+1, total=len(windows), message='Tracking 3D points with MoSE3')
+            emit('progress', current=run+1, total=len(windows), message='正在使用 MoSE3 追踪 3D 点')
     finally:
         capture.release()
     if not valid.any():
-        raise ValueError('Could not align object depth with the person. Choose a clip where both are visible.')
+        raise ValueError('无法将物体深度与人物对齐。请选择两者都可见的片段。')
     first = int(np.flatnonzero(valid)[0])
     if request['reference'] is None and first != 0:
-        raise ValueError('The first frame has no reliable 3D size. Select another size reference frame.')
+        raise ValueError('第一帧没有可靠的 3D 尺寸。请选择其他尺寸参考帧。')
     if not valid[reference_frame]:
-        raise ValueError('The size reference has no reliable 3D track. Choose a clearer frame.')
+        raise ValueError('尺寸参考没有可靠的 3D 轨迹。请选择更清晰的帧。')
     if moving:
         camera = c2w.copy()
         factor = 0.
         if fit_translation:
             factor, before, after = displacement_scale(calibration, small_k)
-            emit('status', message=f'Camera background error: {before:.2f} to {after:.2f} px at tracking resolution.')
+            emit('status', message=f"相机背景误差：追踪分辨率下 {before:.2f} 到 {after:.2f} px。")
         shift = camera_positions*factor
         positions[valid] += shift[valid]
         camera[:,:3,3] += shift

@@ -27,7 +27,7 @@ def backend():
     from .paths import ROOT
     folder=ROOT/'third_party/KimodoMotionCorrection/bin'
     files=list(folder.glob('_motion_correction*.pyd'))
-    if not files:raise RuntimeError('Motion Correction runtime is missing. Reinstall or rebuild the app.')
+    if not files:raise RuntimeError('缺少动作校正运行组件。请重新安装或重新构建程序。')
     spec=importlib.util.spec_from_file_location('_motion_correction',files[0])
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     return module
@@ -347,7 +347,7 @@ def correct_arrays(rest, root, quat, probes, probabilities, fps=30., floor=None,
             'warning':'One-frame clip: original pose retained. Temporal foot locking needs at least two frames.'}
     native=backend()
     if getattr(native,'rgb_mocap_anatomical_version',0)!=1:
-        raise RuntimeError('Motion Correction runtime is outdated. Reinstall the updated app.')
+        raise RuntimeError('动作校正运行组件已过时。请重新安装更新后的程序。')
     offsets=rest.copy()
     for j in range(1,22):offsets[j]-=rest[PARENTS[j]]
     ref=offsets.astype(float).tolist()
@@ -480,7 +480,7 @@ def correct_arrays(rest, root, quat, probes, probabilities, fps=30., floor=None,
         delta=original_global[:,[7,8]].transpose(0,1,3,2)@final_global[:,[7,8]]
         rotation_error=max(rotation_error,float(np.rad2deg(Rotation.from_matrix(delta[keep].reshape(-1,3,3)).magnitude()).max()))
         out_root[start:end]=r[keep];out_quat[start:end]=q[keep]
-        emit('progress',stage='correct',current=end,total=n,message='Motion Correction: stabilizing ground contacts')
+        emit('progress',stage='correct',current=end,total=n,message='动作校正：稳定地面接触')
     report={'version':VERSION,'preset':preset,'mode':mode,'automatic_ranges':automatic_ranges,'frames':n,'fps':fps,'floor':floor,'core_frames':core,'halo_frames':halo,
         'native_seconds':native_seconds,'contacts':int(active.sum()),'segments':segments,
         'max_root_y_offset_m':float(np.abs(shift[:,1]).max()),'max_root_xz_offset_m':float(np.linalg.norm(shift[:,[0,2]],axis=1).max()),'max_contact_goal_error_m':max_goal_error,
@@ -663,7 +663,7 @@ def run(project,emit,result):
         if not kind.startswith('corrected_'):continue
         base=base_result(kind);filename,key=RESULTS[base]
         sources={name:file_stat(project/name) for name in dict.fromkeys((filename,'hmr4d_results.pt'))}
-        if sources['hmr4d_results.pt']!=contact_source_stamp:raise ValueError('Source motion changed during correction. Apply Correction again.')
+        if sources['hmr4d_results.pt']!=contact_source_stamp:raise ValueError('校正期间源动作发生了变化。请重新点击“应用校正”。')
         record=torch.load(project/filename,map_location='cpu',weights_only=False,mmap=True)
         params=record[key];n=len(params['body_pose'])
         if not n:raise ValueError('Motion contains no frames')
@@ -779,7 +779,7 @@ def run(project,emit,result):
                 or saved_contact_revision(project,base)!=contact_revision or current.get('fps',30)!=fps
                 or effective_options(project,current)!=options or not receipt_matches(project,current,shared)
                 or read_alignment(project)!=alignment):
-            raise ValueError('Correction inputs changed while processing. Apply Correction again.')
+            raise ValueError('处理期间校正输入发生了变化。请重新点击“应用校正”。')
         atomic_json(project/f'{kind}_sources.json',sources)
         report['source']=base;report['options']=options
         report['model_stat']=model_stamp

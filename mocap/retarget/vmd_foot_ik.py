@@ -299,7 +299,7 @@ def add_foot_ik(path, rest, scale, count):
             leg.ankle.matrix_basis = ankle_basis
             leg.knee.matrix_basis = knee_basis
         if frame % 120 == 0:
-            print(f'CHARACTER: Checking foot IK {frame + 1}/{count}', flush=True)
+            print(f"CHARACTER: 正在检查脚部 IK {frame + 1}/{count}", flush=True)
 
     first = motion.propertyAnimation[0]
     switches = dict(first.ik_states)
@@ -316,8 +316,7 @@ def add_foot_ik(path, rest, scale, count):
         use_toe = reference is not None or toe_matches
         results.append(f'{leg.name} {count}/{count}' + (' with toe IK' if use_toe else ''))
         if reference is None and warnings:
-            print(f'CHARACTER: {leg.name} IK changed the baked knee or foot pose in '
-                  f'{warnings}/{count} frames. Check these poses after importing the VMD.', flush=True)
+            print(f"CHARACTER: {leg.name} IK 在 {warnings}/{count} 帧中改变了烘焙的膝部或脚部姿势。导入 VMD 后请检查这些姿势。", flush=True)
         previous = None
         for key in motion.boneAnimation[native_name(leg.ankle)]:
             key.rotation = ankle_rotations[key.frame_number]

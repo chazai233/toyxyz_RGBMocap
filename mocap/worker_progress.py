@@ -29,7 +29,7 @@ def main():
     if stage in {'people','person','track','pva','features','gvhmr','refine','footmr','handflow','rig','mesh','export','correct'} and '--project' in sys.argv:
         from .gemx_result import is_project
         if is_project(sys.argv[sys.argv.index('--project')+1]):
-            emit('failed',stage=stage,message='This operation requires a SMPL result. GEM-X uses native SOMA.')
+            emit('failed',stage=stage,message='此操作需要 SMPL 结果。GEM-X 使用原生 SOMA。')
             return 1
     if stage in ('save_blend','save_blend_scene'):
         from .blend_export_worker import main as save_main
@@ -94,9 +94,9 @@ def main():
             import torch
             project=Path(sys.argv[sys.argv.index('--project')+1])
             if require_supported_project(project).key!='vidihand2':
-                raise ValueError('Expected a ViDiHand2 project for camera estimation.')
+                raise ValueError('相机估计需要 ViDiHand2 项目。')
             if not torch.cuda.is_available():
-                raise RuntimeError('Moving camera estimation needs CUDA.')
+                raise RuntimeError('移动相机估计需要 CUDA。')
             set_memory_budget(*torch.cuda.mem_get_info())
             activate()
             output=camera(project,emit)

@@ -55,10 +55,10 @@ def managed_settings(root):
     profile = PROFILES["flow"]
     python = root / PROFILES[profile["base"]]["folder"] / "python.exe"
     if not python.is_file() or not (root / profile["folder"]).is_dir():
-        raise FileNotFoundError("Run install.cmd to prepare the shared FlowHMR runtime for ViDiHand2.")
+        raise FileNotFoundError('请运行 install.cmd 为 ViDiHand2 准备共享的 FlowHMR 运行环境。')
     upstream = source_path(root)
     if not source_ready(upstream):
-        raise FileNotFoundError("Run Setup_ViDiHand2.cmd to prepare the ViDiHand2 source.")
+        raise FileNotFoundError('请运行 Setup_ViDiHand2.cmd 准备 ViDiHand2 源码。')
     return {"mode": "managed", "python": str(python), "upstream": str(upstream)}
 
 
@@ -93,9 +93,9 @@ def load_settings(path=SETTINGS, *, root=ROOT):
         if not isinstance(value,str) or not value.strip():
             raise ValueError(f"Missing {name} in ViDiHand2 runtime settings.")
         if mode=="wsl" and not value.startswith("/"):
-            raise ValueError(f"Use an absolute Linux path for {name} in WSL mode.")
+            raise ValueError(f"WSL 模式下 {name} 请使用 Linux 绝对路径。")
         if mode=="native" and not Path(value).is_absolute():
-            raise ValueError(f"Use an absolute path for {name}.")
+            raise ValueError(f"{name} 请使用绝对路径。")
     if mode=="wsl":
         name = data.get("distribution","")
         if not isinstance(name, str) or not re.fullmatch(r"[0-9A-Za-z_.-]{1,80}",name):

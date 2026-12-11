@@ -83,7 +83,7 @@ def publish(job,emit):
     torch.set_num_threads(4);work=work_for(job);root=job['root'];n=job['frames']
     done=json.loads((work/'complete.json').read_text(encoding='utf8'))
     if done['identity']!=job['identity'] or any(file_stat(work/name)!=stamp for name,stamp in done['outputs'].items()):
-        raise ValueError('PromptHMR inference generation is incomplete or changed. Reconstruct again; previous work is preserved.')
+        raise ValueError('PromptHMR 推理生成不完整或已更改。请重新重建；之前的工作已保留。')
     group=root/'prompthmr/results'/work.name;group.mkdir(parents=True,exist_ok=True)
     atomic_json(group/'prompthmr_pending.json',dict(work=work.name))
     record=joblib.load(work/'results.pkl');media=json.loads((work/'media.json').read_text(encoding='utf8'))
@@ -141,7 +141,7 @@ def publish(job,emit):
             positions=np.searchsorted(frames,np.arange(first,end))
             if (positions>=len(frames)).any() or not np.array_equal(frames[positions],np.arange(first,end)):
                 # Do not fill an unobserved discontinuity with another actor.
-                raise ValueError('PromptHMR returned a non-contiguous track. Use a shorter trim around this take.')
+                raise ValueError('PromptHMR 返回了不连续的轨迹。请在此片段附近使用更短的裁剪。')
             project=group/'actors'/f'person_{number:04}'/f'take_{take:03}';project.mkdir(parents=True,exist_ok=True)
             state=dict(common,frames=end-first,start=job['start']+first/fps,end=job['start']+end/fps,
                 timeline=dict(start=job['start']+first/fps,step=1/fps,frames=end-first),people_root=os.path.relpath(group,project),
@@ -174,7 +174,7 @@ def publish(job,emit):
             atomic_json(project/'scene_camera.json',cam_record)
             row['takes'].append(dict(first=first,end=end,project=project.relative_to(group).as_posix()));projects.append(project)
         if row['takes']:row['preview']=row['takes'][0]['project'];people.append(row)
-        emit('progress',current=number,total=len(tracks),message=f'Prepare PromptHMR source actor {number}')
+        emit('progress',current=number,total=len(tracks),message=f"准备 PromptHMR 源演员 {number}")
     if not projects:raise ValueError('No sufficiently observed PromptHMR actor takes could be published.')
     atomic_json(group/'people.json',dict(version=1,input=media_receipt(group),people=people,active=people[0]['id']))
     from .prompthmr_scene import prepare_cameras
@@ -184,7 +184,7 @@ def publish(job,emit):
     from .export import export_project
     from .correction import run as correct
     for index,project in enumerate(projects):
-        emit('progress',current=index,total=len(projects),message=f'Prepare PromptHMR contacts and export bones {index+1}/{len(projects)}')
+        emit('progress',current=index,total=len(projects),message=f"准备 PromptHMR 接触和导出骨骼 {index+1}/{len(projects)}")
         export_project(project,'initial')
         if job['correction_enabled']:correct(project,emit,selected);export_project(project,selected)
     validate_inputs(job)

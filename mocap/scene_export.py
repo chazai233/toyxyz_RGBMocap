@@ -11,7 +11,7 @@ def scene_take_rows(people, person_ids, take_paths=None):
     """Resolve exact saved take IDs, preserving the scene's person/take order."""
     if (not isinstance(person_ids,list) or not 1<=len(person_ids)<=8
             or any(type(ident) is not int for ident in person_ids) or len(set(person_ids))!=len(person_ids)):
-        raise ValueError('Select at least one person for the scene export.')
+        raise ValueError('请为场景导出至少选择一个人物。')
     selected=[person for person in people['people'] if person['id'] in person_ids]
     if len(selected)!=len(person_ids) or any(not person['takes'] for person in selected):
         raise ValueError('The selected people or their saved takes changed.')
@@ -20,11 +20,11 @@ def scene_take_rows(people, person_ids, take_paths=None):
         return rows
     if (not isinstance(take_paths,list) or not 1<=len(take_paths)<=4096
             or any(not isinstance(path,str) for path in take_paths)):
-        raise ValueError('Choose at least one saved take for the scene export.')
+        raise ValueError('请为场景导出至少选择一个已保存的片段。')
     requested=set(take_paths)
     matched=[(person,take) for person,take in rows if take['project'] in requested]
     if len(matched)!=len(take_paths) or {p['id'] for p,_ in matched}!=set(person_ids):
-        raise ValueError('The selected takes changed. Open Export and choose them again.')
+        raise ValueError('所选片段已更改。请打开“导出”并重新选择。')
     return matched
 
 
@@ -38,16 +38,16 @@ def context(root,project,*,include_alignment=True):
     anchor_project=safe_child(root,reference['anchor']);anchor=read_camera(anchor_project);camera=read_camera(project)
     if (reference.get('version')!=VERSION or reference.get('input')!=media_receipt(root)
             or anchor is None or camera is None or reference.get('sources')!=anchor['sources']):
-        raise ValueError('Shared scene cameras are stale. Use Prepare Preview')
+        raise ValueError('共享场景相机已过期。请使用“准备预览”')
     reference_matrix=validate_transform(reference['world_to_camera'])
     if not np.allclose(reference_matrix,anchor['world_to_camera'],rtol=0,atol=1e-8):
-        raise ValueError('Shared scene anchor changed. Use Prepare Preview')
+        raise ValueError('共享场景锚点已更改。请使用“准备预览”')
     if not np.allclose(reference['K'],camera['K'],rtol=0,atol=1e-4):
-        raise ValueError('Scene camera intrinsics differ. Use Prepare Preview')
+        raise ValueError('场景相机内参不一致。请使用“准备预览”')
     transform=validate_transform(np.linalg.inv(reference_matrix)@validate_transform(camera['world_to_camera']))
     if camera.get('source_model')=='flowhmr':
         if camera.get('placement_version')!=2 or not np.allclose(transform,np.eye(4),rtol=0,atol=1e-7):
-            raise ValueError('FlowHMR placement needs updating. Use Prepare Preview')
+            raise ValueError('FlowHMR 放置需要更新。请使用“准备预览”')
         transform=np.eye(4) # Native Flow tensors already inhabit the common world.
     if include_alignment:
         from .camera_alignment import read_scene
@@ -116,11 +116,11 @@ def transform_motion(inp,out,transform,progress=lambda:None,prepend_tpose=False,
         values=np.asarray([v for _,v in rows]);positions=values[:,:3]@rotation.T+translation
         if not rotation_unchanged:
             with warnings.catch_warnings():
-                warnings.filterwarnings('ignore',message='Gimbal lock detected')
+                warnings.filterwarnings('ignore',message='检测到万向节锁')
                 angles=Rotation.from_matrix(rotation@Rotation.from_euler(root_order,values[:,3:6],degrees=True).as_matrix()).as_euler(root_order)
         if first==0 and prepend_tpose:
             with warnings.catch_warnings():
-                warnings.filterwarnings('ignore',message='Gimbal lock detected')
+                warnings.filterwarnings('ignore',message='检测到万向节锁')
                 reference=Rotation.from_matrix(rotation).as_euler(root_order)
             pose=np.zeros(channels);pose[:3]=positions[0];pose[3:6]=np.rad2deg(reference)
             out.write((' '.join(f'{v:.9f}' for v in pose)+'\n').encode('ascii'))

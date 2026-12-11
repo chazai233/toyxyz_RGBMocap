@@ -28,7 +28,7 @@ def original_unavailable(model, fps):
     if model not in SUPPORTED:
         return 'Original FPS is not available for this motion model.'
     if not fps or fps <= 0:
-        return 'Open a video to use Original FPS.'
+        return '请打开视频以使用原始帧率。'
     if fps < 1:
         return 'Original FPS requires at least 1 fps.'
     if model == 'prompthmr' and fps > 60:

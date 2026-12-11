@@ -101,7 +101,7 @@ def extract_keypoints(project, plan, emit):
                 offset += len(output)
             first += len(frames)
             emit("progress", stage="footmr", current=first, total=len(boxes),
-                 message=f"FootMR: detecting foot keypoints (batch {batch})")
+                 message=f"FootMR：检测脚部关键点（批大小 {batch}）")
     finally:
         reader.close()
     keypoints = torch.cat(results)

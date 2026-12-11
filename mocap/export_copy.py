@@ -12,7 +12,7 @@ def _reference_clearance(asset):
     with np.load(asset, allow_pickle=False) as data:
         rest = data.get('fbx_rest')
         if rest is None or rest.shape != (52, 3) or not np.isfinite(rest).all():
-            raise ValueError('Invalid BVH reference geometry. Use Prepare Preview.')
+            raise ValueError('无效的 BVH 参考几何。请使用“准备预览”。')
     return float(rest[[10, 11], 1].min())
 
 
@@ -32,15 +32,15 @@ def run(request,emit=lambda *a,**k:None):
             if profile not in ('generic','biped'):raise ValueError('Unsupported BVH export profile')
             project=Path(row['project']);source=selected_export(project,row['kind']);target=Path(row['target'])
             if is_first_person_take(project):raise ValueError('Export the ViDiHand2 first-person skeleton as FBX.')
-            if target.suffix.lower()!='.bvh':raise ValueError('Choose a BVH destination')
-            if source is None or source.resolve()!=Path(row['source']).resolve():raise ValueError('Selected target motion changed. Export again.')
+            if target.suffix.lower()!='.bvh':raise ValueError('请选择 BVH 保存位置')
+            if source is None or source.resolve()!=Path(row['source']).resolve():raise ValueError('所选目标动作已更改。请重新导出。')
             if source.resolve() in destinations:raise ValueError('An export destination overlaps a committed source file.')
             temporary=target.with_name('.'+target.name+'.rgbmocap-'+request.stem+'.partial')
             if is_project(project):
                 from .gemx_skeleton_export import write as write_soma
 
                 def progress(done,total):
-                    emit('progress',stage='copy_bvh',current=i*total+done,total=len(rows)*total,message='Export SOMA BVH')
+                    emit('progress',stage='copy_bvh',current=i*total+done,total=len(rows)*total,message='导出 SOMA BVH')
 
                 staged.append((temporary,target))
                 native_checks.append(write_soma(temporary,row,source,destinations,'bvh',progress))
@@ -67,7 +67,7 @@ def run(request,emit=lambda *a,**k:None):
             scene=row.get('scene')
             if scene is not None:
                 from .scene_export import context
-                if context(scene['root'],project)!=scene:raise ValueError('Scene placement changed. Export again.')
+                if context(scene['root'],project)!=scene:raise ValueError('场景放置已更改。请重新导出。')
             staged.append((temporary,target))
             committed.append((project,kind,source,paths,stamps,scene))
             with source.open('rb') as inp,temporary.open('xb') as out:

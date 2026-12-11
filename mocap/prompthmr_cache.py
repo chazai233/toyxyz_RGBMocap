@@ -194,7 +194,7 @@ def configure_downloads(work, *, home=HOME):
                         raise ValueError('PromptHMR shared DeepLab cache changed during reuse.')
                 else:
                     os.replace(temporary, target)
-                print('PromptHMR: reused SHA-256 verified DeepLab weights from an existing project.', flush=True)
+                print('PromptHMR：复用了现有项目中经 SHA-256 验证的 DeepLab 权重。', flush=True)
                 break
             finally:
                 temporary.unlink(missing_ok=True)

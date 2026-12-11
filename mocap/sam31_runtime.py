@@ -18,7 +18,7 @@ def location(root=ROOT):
                 or not (folder / 'sam3/model_builder.py').is_file()):
             raise ValueError('SAM 3.1 runtime is out of date')
     except (OSError, ValueError) as error:
-        raise RuntimeError('Close RGB MoCap and run Setup_SAM31.cmd to prepare SAM 3.1.') from error
+        raise RuntimeError('请关闭 RGB MoCap 并运行 Setup_SAM31.cmd 以准备 SAM 3.1。') from error
     return folder
 
 
@@ -30,6 +30,6 @@ def command(args):
     location()
     python = ROOT / 'runtime_exmr/python.exe'
     if not python.is_file():
-        raise RuntimeError('The ExMR runtime is missing. Run install.cmd before Setup_SAM31.cmd.')
+        raise RuntimeError('缺少 ExMR 运行环境。请先运行 install.cmd，再运行 Setup_SAM31.cmd。')
     return [str(python), '-I', '-X', 'utf8', '-B', '-u',
             str(ROOT / 'sam31_worker_boot.py'), *map(str, args)]

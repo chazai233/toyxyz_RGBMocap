@@ -50,7 +50,7 @@ def source_identity(fast):
     from .storage import sha256
     root = source_root(fast)
     if not (root / 'sam_3d_body/__init__.py').is_file():
-        raise RuntimeError('The selected SAM runtime is missing. Repair or reinstall RGB MoCap.')
+        raise RuntimeError('缺少所选的 SAM 运行环境。请修复或重新安装 RGB MoCap。')
     # Include all executable fork sources, not only its meta-architecture.
     files = sorted((root / 'sam_3d_body').rglob('*.py')) if fast else [root / 'sam_3d_body/models/meta_arch/sam3d_body.py']
     return dict(mode='fast' if fast else 'original', commit=FAST_COMMIT if fast else None,
@@ -74,7 +74,7 @@ def configure_fast_environment():
 def build_extractor(device, fast=True, low_memory=False):
     root = source_root(fast).resolve()
     if not (root / 'sam_3d_body/__init__.py').is_file():
-        raise RuntimeError('The selected SAM runtime is missing. Repair or reinstall RGB MoCap.')
+        raise RuntimeError('缺少所选的 SAM 运行环境。请修复或重新安装 RGB MoCap。')
     loaded = sys.modules.get('sam_3d_body')
     if loaded is not None and not Path(loaded.__file__).resolve().is_relative_to(root):
         raise RuntimeError('SAM paths must run in separate worker processes.')

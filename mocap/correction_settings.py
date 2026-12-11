@@ -12,14 +12,13 @@ PRESETS = {
 }
 
 DESCRIPTIONS = {
-    'weak': 'Gentler locking; keeps more original foot movement. Contact position correction is 60%, with smooth transitions outside contacts.',
-    'normal': 'Balanced foot locking. Full position holds in stable contacts, with adaptive transitions and smooth automatic travel handoffs. Inferred foot rotation is retained.',
-    'strong': 'Firmer holds: keeps lower-confidence contacts and bridges brief grounded dropouts. Stable contacts use full position holds; automatic travel handoffs remain smooth. Avoid deliberate foot slides; inferred foot rotation is retained.',
+    'weak': '较温和的锁定；保留更多原始脚部动作。接触位置校正为 60%，接触外的过渡平滑。',
+    'normal': '均衡的脚部锁定。稳定接触时完全锁定位置，过渡自适应，自动位移交接平滑。保留推断出的脚部旋转。',
+    'strong': '更牢固的锁定：保留置信度较低的接触，并桥接短暂的着地中断。稳定接触完全锁定位置；自动位移交接保持平滑。请避免有意的脚部滑动；保留推断出的脚部旋转。',
 }
 
-MODES = {'flat': 'Flat Ground', 'multi_level': 'Multi Level'}
-MODE_HELP = ('Flat Ground uses one correction floor. Multi Level keeps source elevation and locks each stance at its own 3D position. '
-             'Use for stairs, slopes and climbing. It preserves inferred distal rotations and does not reconstruct terrain. Overhead hand contacts require manual timing.')
+MODES = {'flat': '平坦地面', 'multi_level': '多层级'}
+MODE_HELP = ('“平坦地面”使用单一校正地面。“多层级”保留源高度，并将每次站立锁定在其自身的 3D 位置。适用于楼梯、斜坡和攀爬。它会保留推断出的末端旋转，不会重建地形。头顶上方的手部接触需要手动设置时间。')
 
 
 def supports_finger_smoothing(model, result):
@@ -34,17 +33,17 @@ def correction_options(options=None, *, model=None, result='corrected_initial'):
     import math
     options = options or {}
     mode=options.get('mode','flat')
-    if mode not in MODES:raise ValueError('Unknown Motion Correction mode: '+str(mode))
+    if mode not in MODES:raise ValueError('未知的动作校正模式：'+str(mode))
     preset = options.get('preset', 'normal')
     if preset not in PRESETS:
-        raise ValueError('Unknown Motion Correction preset: ' + str(preset))
+        raise ValueError('未知的动作校正预设：' + str(preset))
     auto = bool(options.get('auto_floor', True))
     floor = 0. if auto else float(options.get('floor', 0.))
     if not math.isfinite(floor):
-        raise ValueError('Correction floor must be finite')
+        raise ValueError('校正地面必须为有限值')
     pelvis = float(options.get('pelvis_offset', 0.))
     if not math.isfinite(pelvis) or abs(pelvis) > .25:
-        raise ValueError('Pelvis height offset must be between -0.25 and +0.25 meters')
+        raise ValueError('骨盆高度偏移必须在 -0.25 到 +0.25 米之间')
     return {'auto_floor': auto, 'floor': floor, 'preset': preset, 'pelvis_offset': pelvis, 'mode':mode, 'foot_lock':bool(options.get('foot_lock',True)), 'hand_lock':bool(options.get('hand_lock',False)),
             'body_contact':bool(options.get('body_contact',False)),'hand_floor_guard':bool(options.get('hand_floor_guard',False)),
             'knee_pin':bool(options.get('knee_pin',False)),

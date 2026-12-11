@@ -37,9 +37,9 @@ class UnsupportedMotionTool(ValueError):
 
 def require_supported_tool(model):
     if model == "pear":
-        raise UnsupportedMotionTool("PEAR live tracking moved to RGB MoCap Live. Visit https://github.com/toyxyz/rgbmocap_live")
+        raise UnsupportedMotionTool('PEAR 实时追踪已移至 RGB MoCap Live。请访问 https://github.com/toyxyz/rgbmocap_live')
     if model not in MOTION_TOOLS:
-        raise UnsupportedMotionTool(f"This project's motion model ({model}) is no longer supported. Its files have been preserved. Open a supported project or prepare the source video as a new project.")
+        raise UnsupportedMotionTool(f"此项目的动作模型（{model}）已不再受支持。其文件已保留。请打开受支持的项目，或将源视频作为新项目准备。")
     return MOTION_TOOLS[model]
 
 
@@ -84,7 +84,7 @@ def body_result(kind):
 
 def result_options(kind):
     if kind not in RESULTS:
-        raise ValueError("Unknown motion result: " + kind)
+        raise ValueError('未知的动作结果：' + kind)
     return kind.endswith("refined"), body_result(kind).startswith("footmr_")
 
 
@@ -184,7 +184,7 @@ def result_is_current(project, kind, ignore_contacts=False):
 
 def resolve_motion_result(project, result="auto"):
     if result not in {"auto", *RESULTS}:
-        raise ValueError("Unknown motion result: " + result)
+        raise ValueError('未知的动作结果：' + result)
     return ("refined" if (project / "opt_results.pt").exists() else "initial") if result == "auto" else result
 
 

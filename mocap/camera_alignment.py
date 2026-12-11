@@ -32,9 +32,9 @@ def save(project, transform, source, expected):
     project = Path(project)
     manifest = json.loads((project / 'project.json').read_text(encoding='utf-8'))
     if manifest.get('pipeline', {}).get('model') not in MODELS or manifest.get('people_root'):
-        raise ValueError('Camera adjustment requires a supported single-person take.')
+        raise ValueError('相机调整需要受支持的单人片段。')
     if file_stat(project / SOURCE) != source or read(project) != expected:
-        raise ValueError('The saved camera or motion changed. Reopen Adjust Camera.')
+        raise ValueError('已保存的相机或动作已更改。请重新打开“调整相机”。')
     value = validate_transform(transform)
     result = None if np.allclose(value, np.eye(4), rtol=0, atol=1e-10) else value.tolist()
     if result != expected:
@@ -51,13 +51,13 @@ def scene_source(root, reference):
     if model not in MODELS:
         return None
     if reference['input'] != media_receipt(root):
-        raise ValueError('Shared camera reference is out of date. Use Prepare Preview.')
+        raise ValueError('共享相机参考已过期。请使用“准备预览”。')
     anchor = safe_child(root, reference['anchor'])
     motion = file_stat(anchor / SOURCE)
     # Publishing new rig/mesh previews can change the per-take camera
     # receipt without changing the reconstruction or its reference camera.
     if reference['sources'][SOURCE] != motion:
-        raise ValueError('Shared camera reference is out of date. Use Prepare Preview.')
+        raise ValueError('共享相机参考已过期。请使用“准备预览”。')
     track = root / ('flow_camera.npz' if model == 'flowhmr' else 'exmr_camera.npy')
     return dict(model=model, input=reference['input'], anchor=reference['anchor'],
                 motion=motion, world_to_camera=reference['world_to_camera'],
@@ -86,7 +86,7 @@ def save_scene(root, transform, source, expected):
     root = Path(root)
     reference = read_people_json(root / 'people_scene.json')
     if source is None or scene_source(root, reference) != source or read_scene(root, reference) != expected:
-        raise ValueError('The shared camera changed. Reopen Adjust Camera.')
+        raise ValueError('共享相机已更改。请重新打开“调整相机”。')
     value = validate_transform(transform)
     result = None if np.allclose(value, np.eye(4), rtol=0, atol=1e-10) else value.tolist()
     if result != expected:

@@ -143,12 +143,12 @@ def prepare_camera_process(root,cancelled):
         try:
             while child.poll() is None:
                 if cancelled():raise LoadCancelled()
-                if time.monotonic()-started>90:raise RuntimeError('Shared scene camera preparation timed out; retry after freeing RAM.')
+                if time.monotonic()-started>90:raise RuntimeError('共享场景相机准备超时；请释放内存后重试。')
                 time.sleep(.04)
             if child.returncode:
                 with log.open('rb') as source:
                     source.seek(max(0,log.stat().st_size-4096));message=source.read().decode('utf-8',errors='replace')
-                raise RuntimeError('Cannot prepare shared cameras: '+message)
+                raise RuntimeError('无法准备共享相机：'+message)
         finally:
             if child.poll() is None:child.terminate()
             try:child.wait(timeout=5)
@@ -182,11 +182,11 @@ class SceneDataLoader(QThread):
             from .flow_scene import load_scene
             return load_scene(root,kind,cancelled)
         if psutil.virtual_memory().available<256*1024**2:
-            raise MemoryError('Free at least 256 MiB RAM to open a shared people scene.')
+            raise MemoryError('请至少释放 256 MiB 内存以打开共享人物场景。')
         if (root/'mamma_pending.json').exists():
-            raise ValueError('MAMMA publication is incomplete; finish reconstruction before opening this scene.')
+            raise ValueError('MAMMA 发布未完成；请先完成重建再打开此场景。')
         state=load_people(root)
-        if state is None:raise ValueError('People group unavailable')
+        if state is None:raise ValueError('人物组不可用')
         projects=take_projects(root,state)
         if not projects:return PeopleScene(root,dict(floor=0.))
         from .scene_floor import read_config,current_resolution
@@ -217,12 +217,12 @@ class SceneDataLoader(QThread):
                 manifest=json.loads((project/'project.json').read_text(encoding='utf-8'))
                 raw_kind=kind
                 if not result_is_current(project,raw_kind,ignore_contacts=True) or not artifacts_current(project,raw_kind):
-                    scene.warnings.append(f'Person {ident}: {raw_kind} result unavailable');continue
+                    scene.warnings.append(f"人物 {ident}：{raw_kind} 结果不可用");continue
                 camera=read_camera(project)
                 if not np.allclose(camera['K'],reference['K'],atol=1e-4):
-                    scene.warnings.append(f'Person {ident}: camera intrinsics differ');continue
+                    scene.warnings.append(f"人物 {ident}：相机内参不一致");continue
                 if 'refined' in kind and not camera.get('htd_compatible'):
-                    scene.warnings.append(f'Person {ident}: legacy HTD camera; reconstruct refinement');continue
+                    scene.warnings.append(f"人物 {ident}：旧版 HTD 相机；请重新执行优化重建");continue
                 arrays={}
                 try:
                     joints=mapped_array(project/f'{raw_kind}_joints.npz','joints',cancelled)
@@ -278,7 +278,7 @@ class SceneDataLoader(QThread):
                     track=load_contact_track(project,base_result(kind),cancelled)
                     if track and track['context']['frames']==take.frames and track['context']['fps']==take.fps:
                         contact_intervals+=sum(len(ranges) for ranges in track['ranges'])
-                        if contact_intervals>65536:raise ValueError('Scene contact metadata exceeds 65536 intervals. Trim the video.')
+                        if contact_intervals>65536:raise ValueError('场景接触元数据超过 65536 个区间。请裁剪视频。')
                         take.set_contacts(track['ranges'][:4])
                         take.contact_track=track
                         if kind.startswith('corrected_'):
@@ -292,7 +292,7 @@ class SceneDataLoader(QThread):
                     raise
                 except Exception as error:
                     for array in arrays.values():close_array(array)
-                    scene.warnings.append(f'Person {ident}: {error}')
+                    scene.warnings.append(f"人物 {ident}：{error}")
             scene.finish()
             if cancelled():raise LoadCancelled()
             return scene

@@ -12,7 +12,7 @@ def reference(project):
     state=json.loads((project/'project.json').read_text(encoding='utf-8'))
     model=state.get('pipeline',{}).get('model')
     if model not in ('exmr','gvhmr'):raise ValueError('Paired source camera is unsupported for this model.')
-    if not artifacts_current(project,'initial'):raise ValueError('Original motion preview is stale. Use Prepare Preview.')
+    if not artifacts_current(project,'initial'):raise ValueError('原始动作预览已过期。请使用“准备预览”。')
     alignment=read_alignment(project)
     names=['hmr4d_results.pt','initial_joints.npz','initial_mesh.json','tracking.npz']
     if (project/'initial_artifacts.json').exists():names.append('initial_artifacts.json')

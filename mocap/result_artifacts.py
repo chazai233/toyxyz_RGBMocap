@@ -27,14 +27,14 @@ def commit_artifacts(project,kind,source_stat,fps,alignment=None):
     from .motion_tools import RESULTS
     project=Path(project)
     if file_stat(project/RESULTS[kind][0])!=source_stat:
-        raise ValueError('Motion changed during export. Run export again.')
+        raise ValueError('导出期间动作发生了变化。请重新导出。')
     state_path=project/'project.json'
     state=json.loads(state_path.read_text(encoding='utf-8')) if state_path.exists() else {}
-    if state.get('fps',30)!=fps:raise ValueError('Frame rate changed during export. Run export again.')
+    if state.get('fps',30)!=fps:raise ValueError('导出期间帧率发生了变化。请重新导出。')
     mesh=json.loads((project/f'{kind}_mesh.json').read_text(encoding='utf-8'))
     from .camera_alignment import read as read_alignment
     if read_alignment(project)!=alignment or mesh.get('camera_alignment')!=alignment:
-        raise ValueError('Camera alignment changed during export. Prepare Preview again.')
+        raise ValueError('导出期间相机对齐发生了变化。请重新执行“准备预览”。')
     if [mesh['source_size'],mesh['source_mtime_ns']]!=source_stat:
         raise ValueError('Mesh and exported motion belong to different results.')
     frame_file=mesh['frames_file']

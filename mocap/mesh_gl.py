@@ -83,7 +83,7 @@ class MeshRenderer:
     def __init__(self,shared=None):
         self.gl = QOpenGLFunctions_4_3_Core()
         if not self.gl.initializeOpenGLFunctions():
-            raise RuntimeError("SMPL-X Mesh requires OpenGL 4.3. Update the graphics driver.")
+            raise RuntimeError('SMPL-X 网格需要 OpenGL 4.3。请更新显卡驱动。')
         self.shared=shared
         self.skin = shared.skin if shared else self.program(((QOpenGLShader.Compute,SKIN),))
         self.normals = shared.normals if shared else self.program(((QOpenGLShader.Compute,NORMALS),))
@@ -115,7 +115,7 @@ class MeshRenderer:
     def buffer(self, data, kind=None):
         b = QOpenGLBuffer(kind or QOpenGLBuffer.VertexBuffer)
         if not b.create() or not b.bind():
-            raise RuntimeError("Cannot create a mesh GPU buffer")
+            raise RuntimeError('无法创建网格 GPU 缓冲区')
         if isinstance(data,int):
             b.allocate(data)
             size = data
@@ -207,7 +207,7 @@ class MeshRenderer:
         result = np.empty((self.vertex_count,8),np.float32)
         self.vertices.bind()
         if not self.vertices.read(0,result,result.nbytes):
-            raise RuntimeError("Cannot read the verification buffer")
+            raise RuntimeError('无法读取校验缓冲区')
         return result
 
     def release_buffers(self):

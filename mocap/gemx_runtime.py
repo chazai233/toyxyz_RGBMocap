@@ -12,7 +12,7 @@ from .paths import ROOT
 
 LOCK = 'installer/gemx-runtime-lock.json'
 SETUP_FILES = (LOCK, 'tools/setup_gemx.py', 'installer/verify_gemx.py')
-NOTICE = 'Close RGB MoCap and run Setup_GEMX.cmd.'
+NOTICE = '请关闭 RGB MoCap 并运行 Setup_GEMX.cmd。'
 
 
 @lru_cache(maxsize=8)
@@ -48,7 +48,7 @@ def configuration(root=ROOT):
                     (line.partition('=') for line in venv.read_text(encoding='utf-8').splitlines())}
         if (Path(settings['home']).resolve() != base.resolve()
                 or settings['include-system-site-packages'] != 'false'):
-            raise ValueError('The GEM-X environment must use this installation\'s ExMR Python in isolation.')
+            raise ValueError('GEM-X 环境必须以隔离方式使用本安装的 ExMR Python。')
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise RuntimeError('GEM-X runtime needs setup. ' + NOTICE) from error
     return {**record, 'python': py, 'engine': folder / 'engine', 'folder': folder}

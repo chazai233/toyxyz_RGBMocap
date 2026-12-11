@@ -36,7 +36,7 @@ class Take:
         from .scene_export import context
 
         if selected_export(self.project, self.kind) != self.source:
-            raise ValueError('Selected motion changed. Prepare Preview or Apply Correction first.')
+            raise ValueError('所选动作已更改。请先执行“准备预览”或“应用校正”。')
         if self.scene is not None and context(self.scene['root'], self.project) != self.scene:
             raise ValueError('Shared scene placement changed')
 
@@ -60,7 +60,7 @@ def prepare_take(take, bundle, emit, camera_cache, videos, *, index=None, first=
     if row.get('background_refine', False) and animate:
         cameras = refined(cameras, take.project, lambda: False,
                           lambda done, total: emit('progress', stage='save_blend', current=done, total=total,
-                                                   message='Refining camera rotation'), camera_cache)
+                                                   message='正在优化相机旋转'), camera_cache)
     for item in camera_cache.values():
         if not current(item['sources']):
             raise ValueError('Background camera inputs changed during export')
@@ -127,14 +127,14 @@ def prepare_take(take, bundle, emit, camera_cache, videos, *, index=None, first=
 def build_bundle(bundle, job, report, emit):
     work = bundle.work
     (work / 'blend-job.json').write_text(json.dumps({**job, 'target': bundle.target.name}), encoding='utf-8')
-    emit('progress', stage='save_blend', current=0, total=0, message='Building Blender project')
+    emit('progress', stage='save_blend', current=0, total=0, message='正在构建 Blender 项目')
     build(work, 'blend_export_scene.py', emit, 'save_blend')
     (work / 'camera_report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     video_help = ('Keep the video files next to the .blend file when moving this folder.\n'
                   'All selected takes use the same timeline. Camera markers switch the reference video.\n'
                   if 'takes' in job else 'Keep video.mp4 beside the .blend file when moving this folder.\n')
     (work / 'README.txt').write_text(
-        f'Open {bundle.target.name} in Blender 4.5 or newer.\n' + video_help
+        f"请用 Blender 4.5 或更新版本打开 {bundle.target.name}。\n" + video_help
         + 'Numpad 0: camera view. Space: playback. The video is a viewport background.\n'
         'The source armatures are editable. Camera motion can include reconstruction error.\n'
         'See camera_report.json for the exported camera settings.\n', encoding='utf-8')

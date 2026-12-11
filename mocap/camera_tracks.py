@@ -75,7 +75,7 @@ def paired_reference(project,cancelled,cache):
     import os,subprocess,time
     from .paths import worker_command
     from .result_artifacts import file_stat,artifacts_current
-    if not artifacts_current(project,'initial'):raise ValueError('Original motion preview is stale. Use Prepare Preview.')
+    if not artifacts_current(project,'initial'):raise ValueError('原始动作预览已过期。请使用“准备预览”。')
     prior=cache.get(str(project)) if cache is not None else None
     if prior and prior.get('schema')==2 and all(file_stat(project/name)==stamp for name,stamp in prior['sources'].items()):return prior
     environment=dict(os.environ,CUDA_VISIBLE_DEVICES='',OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1')
@@ -88,7 +88,7 @@ def paired_reference(project,cancelled,cache):
             if time.monotonic()>deadline:raise ValueError('Saved camera loading timed out. Retry after other processing finishes.')
             try:output,error=process.communicate(timeout=.1);break
             except subprocess.TimeoutExpired:pass
-        if process.returncode:raise ValueError('Saved original camera is unavailable. Use Prepare Preview; check the original motion and body data.')
+        if process.returncode:raise ValueError('已保存的原始相机不可用。请使用“准备预览”，并检查原始动作和身体数据。')
         if len(output)>MAX_BYTES:raise ValueError('Saved camera metadata exceeds the preview limit.')
         value=json.loads(output.decode('utf-8'))
         if value.get('centers') is not None:
@@ -147,7 +147,7 @@ def load(project,group=None,cancelled=lambda:False,reference_cache=None):
         # Single-person FlowHMR does not publish the multi-person scene receipt.
         # Reuse its committed WV basis/height, never refit to the corrected body.
         from .flow_placement import current
-        if not current(project):raise ValueError('FlowHMR placement is stale. Use Prepare Preview.')
+        if not current(project):raise ValueError('FlowHMR 放置已过期。请使用“准备预览”。')
         world=read(tracked(project/'flow_world.json'))
         raw=load_array(tracked(project/'flow_camera.npz'),'camera_RT_yup')
         matrix=np.eye(4);matrix[:3,:3]=raw[0,:3,:3]@np.asarray(world['scene_basis'],float).T
@@ -156,7 +156,7 @@ def load(project,group=None,cancelled=lambda:False,reference_cache=None):
     if camera is None and group is None and model in ('exmr','gvhmr') and not had_scene:
         camera=paired_reference(project,cancelled,reference_cache)
         for name,stamp in camera['sources'].items():dependencies[project/name]=stamp
-    if camera is None:raise ValueError('Saved camera is unavailable or stale. Use Prepare Preview.')
+    if camera is None:raise ValueError('已保存的相机不可用或已过期。请使用“准备预览”。')
     if had_scene:tracked(project/'scene_camera.json')
     reference=validate_transform(camera['world_to_camera'])
     transform=np.eye(4)
@@ -183,12 +183,12 @@ def load(project,group=None,cancelled=lambda:False,reference_cache=None):
             m=np.eye(4);m[:3,:3]=ext[:,:3]@WORLD_ROTATION.T;m[:3,3]=ext[:,3]
             if np.any(np.abs(c.get('distortion_coeffs',[0]))>1e-8):note=warning='Distorted camera videos may not align with the pinhole overlay.'
             items.append(record(e['id'],c['intrinsic_matrix'],c['image_size'],m,meta['start'],meta['fps'],'Saved fixed MAMMA calibration'))
-        if not np.allclose(items[0]['matrices'][0],base,atol=1e-6):raise ValueError('MAMMA camera world changed. Prepare Preview first.')
+        if not np.allclose(items[0]['matrices'][0],base,atol=1e-6):raise ValueError('MAMMA 相机世界已更改。请先执行“准备预览”。')
     elif model=='prompthmr' and camera.get('camera_track'):
         from .people_store import root_for
         saved=camera['camera_track'];p=(project/saved['path']).resolve()
         root=group or root_for(project,state)
-        if not p.is_relative_to(root) or file_stat(tracked(p))!=saved['stat']:raise ValueError('PromptHMR camera track is stale. Reconstruct 3D.')
+        if not p.is_relative_to(root) or file_stat(tracked(p))!=saved['stat']:raise ValueError('PromptHMR 相机轨迹已过期。请运行“重建 3D”。')
         matrices=load_array(p,'world_to_camera')
         if matrices.ndim!=3 or matrices.shape[1:]!=(4,4):raise ValueError('Invalid PromptHMR camera track.')
         matrices=matrices@np.linalg.inv(transform)
@@ -200,7 +200,7 @@ def load(project,group=None,cancelled=lambda:False,reference_cache=None):
             from .flow_camera import saved_interval
             static_camera=saved_interval(project,state)==-1
             from .flow_placement import current
-            if not current(project):raise ValueError('FlowHMR placement is stale. Use Prepare Preview.')
+            if not current(project):raise ValueError('FlowHMR 放置已过期。请使用“准备预览”。')
             raw=load_array(tracked(root/'flow_camera.npz'),'camera_RT_yup');r=raw[:,:3,:3];valid_rotations(r)
             rotations=r@r[0].T@base[:3,:3]
             original_centers=-np.einsum('tji,tj->ti',r,raw[:,:3,3])
@@ -211,7 +211,7 @@ def load(project,group=None,cancelled=lambda:False,reference_cache=None):
             receipt=read(tracked(project/'exmr_camera_sources.json'));root=(project/receipt['root']).resolve()
             if not project.is_relative_to(root):raise ValueError('Invalid ExMR camera root.')
             p=tracked(root/'exmr_camera.npy')
-            if file_stat(p)!=receipt['root_stat']:raise ValueError('ExMR camera changed. Prepare Preview first.')
+            if file_stat(p)!=receipt['root_stat']:raise ValueError('ExMR 相机已更改。请先执行“准备预览”。')
             r=load_array(p);valid_rotations(r)
             rotations=r@np.asarray(receipt['reference_rotation'],float).T@base[:3,:3]
             meta=read(tracked(root/'project.json'));displacement=None
@@ -256,7 +256,7 @@ def load(project,group=None,cancelled=lambda:False,reference_cache=None):
                for item in items]
     if cancelled():return None
     if (project/'scene_camera.json').exists()!=had_scene:raise ValueError('Camera inputs changed while loading.')
-    if model=='flowhmr' and not current(project):raise ValueError('FlowHMR placement changed while loading. Use Prepare Preview.')
+    if model=='flowhmr' and not current(project):raise ValueError('加载期间 FlowHMR 放置已更改。请使用“准备预览”。')
     if shared_reference is not None and read_scene(group) != alignment:
         raise ValueError('Camera adjustment changed while loading.')
     if any(file_stat(p)!=stamp for p,stamp in dependencies.items()):raise ValueError('Camera inputs changed while loading.')

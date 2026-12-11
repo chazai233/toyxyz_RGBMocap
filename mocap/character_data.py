@@ -69,7 +69,7 @@ class CharacterLoader(QThread):
                         source=str(Path(self.texture_sources.get(key,key)).resolve())
                         textures=next((v['textures'] for v in self.data.values() if v.get('textures',{}).get('key')==source),None)
                         if textures is None:
-                            self.preparing.emit('Loading original character textures...')
+                            self.preparing.emit('正在加载原始角色贴图...')
                             textures=load(source,asset,lambda:self.stop or requested!=self.epoch)
                         else:validate_geometry(textures['metadata'],asset)
                         asset['textures']=textures
@@ -80,7 +80,7 @@ class CharacterLoader(QThread):
                             unique[source]=textures['bytes']
                             return sum(unique.values())
                         if resident_bytes()>2048*1024**2:
-                            raise ValueError('Character textures exceed the 2 GB loaded-preview limit. Open fewer characters in this project.')
+                            raise ValueError('角色贴图超出 2 GB 的预览加载上限。请在此项目中打开更少的角色。')
                         if self.stop or requested!=self.epoch:continue
                         a=FrameArray(p/'preview-frames.npy');arrays[key]=a
                         if a.shape[-2:]!=(4,4) or a.shape[1]>4096:raise ValueError('Invalid character animation palette')

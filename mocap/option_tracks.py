@@ -18,10 +18,10 @@ class OptionTrack(NamedTuple):
 
 
 OPTION_TRACKS = (
-    OptionTrack('stay_in_place', 'stay-in-place', 'Stay in Place', (('foot_lock', True),),
-                'Frames Stay in Place works on. Enabled while Stay in Place and Foot are on.', '#e1c658'),
-    OptionTrack('hand_floor_guard', 'hand-floor-guard', 'Hand Floor Guard', (('body_contact', True), ('mode', 'flat')),
-                'Frames Hand Floor Guard works on. Enabled while Hand Floor Guard, Body and Flat Ground are on.', '#8dc76b'),
+    OptionTrack('stay_in_place', 'stay-in-place', '原地不动', (('foot_lock', True),),
+                '“原地不动”作用的帧。在“原地不动”和“脚”均开启时启用。', '#e1c658'),
+    OptionTrack('hand_floor_guard', 'hand-floor-guard', '手部地面保护', (('body_contact', True), ('mode', 'flat')),
+                '“手部地面保护”作用的帧。在“手部地面保护”、“身体”和“平坦地面”均开启时启用。', '#8dc76b'),
 )
 
 

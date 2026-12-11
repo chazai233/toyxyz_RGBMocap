@@ -5,9 +5,7 @@ from contextlib import contextmanager
 from .compute_policy import GIB, gpu_reserve
 
 VERSION = 1
-GUIDANCE = ('For memory shortages, select Processing Resources > Resource Mode > Low Memory. '
-            'CPU loading/offloading can be slower and use more RAM. Close other apps '
-            'or trim the clip if memory is still insufficient.')
+GUIDANCE = ('内存不足时，请选择“处理资源 > 资源模式 > 低内存”。CPU 加载/卸载可能更慢并占用更多内存。如果内存仍然不足，请关闭其他程序或裁剪片段。')
 
 
 def requested_mode():
@@ -41,8 +39,8 @@ def available_vram():
 
 
 def announce(stage, mode, reason, emit=None):
-    selected = 'Low Memory' if mode == 'low_memory' else 'Automatic / fast path'
-    message = f'Resources [{stage}]: {selected}. {reason}'
+    selected = '低内存' if mode == 'low_memory' else '自动 / 快速路径'
+    message = f"资源 [{stage}]：{selected}。{reason}"
     if mode == 'low_memory':
         message += ' ' + GUIDANCE
     if emit:
@@ -75,8 +73,8 @@ def run(stage, operation, fast_gib, emit=None):
     from .model_session import current
     session = current()
     selected = decide('low_memory' if session is not None and session.force_low else requested_mode(), available, fast_gib * GIB)
-    reason = ('Selected by the user.' if requested_mode() == 'low_memory' else
-              f'Available GPU budget {available/GIB:.2f} GiB; fast-path estimate {fast_gib:.2f} GiB.')
+    reason = ('由用户选择。' if requested_mode() == 'low_memory' else
+              f"可用 GPU 预算 {available/GIB:.2f} GiB；快速路径估计 {fast_gib:.2f} GiB。")
     announce(stage, selected, reason, emit)
     failed = False
     try:
@@ -91,7 +89,7 @@ def run(stage, operation, fast_gib, emit=None):
             session.force_low = True
         gc.collect()
         torch.cuda.empty_cache()
-        announce(stage, 'low_memory', 'Automatic recovery after CUDA ran out of memory; retrying once.', emit)
+        announce(stage, 'low_memory', 'CUDA 内存不足后自动恢复；重试一次。', emit)
         with effective('low_memory'):
             return operation(True)
 
@@ -104,5 +102,5 @@ def select_stage(stage, free, total, frames, emit):
     if stage == 'gvhmr':estimate = gvhmr_plan(frames, free, total)['dense_estimated_bytes']
     mode = decide(requested_mode(), max(0, free - gpu_reserve(total)), estimate)
     os.environ['RGB_MOCAP_EFFECTIVE_MODE'] = mode
-    announce(stage, mode, 'Using the stage memory budget; model precision and temporal context are unchanged.', emit)
+    announce(stage, mode, '使用阶段内存预算；模型精度和时间上下文不变。', emit)
     return mode

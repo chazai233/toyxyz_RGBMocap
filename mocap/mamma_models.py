@@ -32,8 +32,8 @@ ASSETS = (
 KEYS = tuple(entry['key'] for entry in ASSETS)+('flow_vggt','pear_geocalib')
 
 INSTRUCTIONS = {
-    'mamma': '1. Open the official MAMMA website below and click Data.\n2. Register for an account if needed, review and accept the provider terms, then sign in.\n3. On the download page, download mamma_mask_full_cvpr.ckpt.\n4. Return to this window, click Import and select the single CKPT file.\nThe app does not request your password or account token.',
-    'mamma_vertices': '1. Open the official MAMMA website below and click Data.\n2. Register for an account if needed, review and accept the provider terms, then sign in.\n3. On the download page, download verts_512.pkl.\n4. Return to this window, click Import and select the PKL file intact.\nThis is registered surface correspondence data, not an ordinary SMPL-X body model. Import checks its supported SHA-256 without executing the file.',
+    'mamma': '1. 打开下方的 MAMMA 官方网站并点击 Data。\n2. 如有需要先注册账户，阅读并接受提供方条款，然后登录。\n3. 在下载页面下载 mamma_mask_full_cvpr.ckpt。\n4. 回到此窗口，点击“导入”并选择该 CKPT 文件。\n本程序不会索取你的密码或账户令牌。',
+    'mamma_vertices': '1. 打开下方的 MAMMA 官方网站并点击 Data。\n2. 如有需要先注册账户，阅读并接受提供方条款，然后登录。\n3. 在下载页面下载 verts_512.pkl。\n4. 回到此窗口，点击“导入”并选择完整的 PKL 文件。\n这是需注册的表面对应数据，而不是普通的 SMPL-X 身体模型。导入时会校验其受支持的 SHA-256，不会执行该文件。',
     'mamma_body': 'Register at the SMPL-X website and accept its terms. Download "SMPL-X with removed head bun (NPZ, 392 MB)". Extract it and import the locked-head SMPLX_NEUTRAL.npz. The standard SMPL-X v1.1 model used by GVHMR/ExMR is different and cannot replace this file. MAMMA data and source code have separate non-commercial and redistribution restrictions.',
 }
 for gender in ('male', 'female'):

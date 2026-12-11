@@ -35,7 +35,7 @@ def download_model(key, progress):
         file.unlink(missing_ok=True)
         return installed
     if progress:
-        progress('progress', current=0, total=0, message='Downloading official YOLOX detector archive')
+        progress('progress', current=0, total=0, message='正在下载官方 YOLOX 检测器压缩包')
     archive = download(cache, 'yolox-humanart', _manifest['detector_archive'])
     with ZipFile(archive) as data, TemporaryDirectory(dir=cache) as folder:
         entries = [entry for entry in data.infolist() if Path(entry.filename).name == 'end2end.onnx']

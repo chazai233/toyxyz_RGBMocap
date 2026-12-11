@@ -33,7 +33,7 @@ def run(request, emit=lambda *a, **k:None, *, align_floor=True):
                 if profile != 'ue5_mannequin':
                     continue
                 if row.get('ue5_target') not in TARGETS:
-                    raise ValueError('Choose Manny or Quinn as the FBX target.')
+                    raise ValueError('请选择 Manny 或 Quinn 作为 FBX 目标。')
                 if any(row.get(key) for key in ('fbx_compatibility', 'prepend_tpose',
                                                 'place_at_origin', 'symmetric_rest', 'fbx_rest_pose')):
                     raise ValueError('UE5 Mannequin export uses the stock mannequin rest pose and axis settings.')
@@ -44,8 +44,8 @@ def run(request, emit=lambda *a, **k:None, *, align_floor=True):
             project=Path(row['project']);kind=row['kind'];target=Path(row['target'])
             source=selected_export(project,kind)
             if source is None or source.resolve()!=Path(row['source']).resolve():
-                raise ValueError('Selected target motion changed. Prepare Preview and export again.')
-            if target.suffix.lower()!='.fbx':raise ValueError('Choose an FBX destination')
+                raise ValueError('所选目标动作已更改。请执行“准备预览”后重新导出。')
+            if target.suffix.lower()!='.fbx':raise ValueError('请选择 FBX 保存位置')
             temporary=partial(target,request)
             output=temporary
             work=None
@@ -92,7 +92,7 @@ def run(request, emit=lambda *a, **k:None, *, align_floor=True):
                 from .gemx_skeleton_export import write as write_soma
 
                 def progress(done,total):
-                    emit('progress',stage='save_fbx',current=i*total+done,total=len(rows)*total,message='Export SOMA FBX')
+                    emit('progress',stage='save_fbx',current=i*total+done,total=len(rows)*total,message='导出 SOMA FBX')
 
                 staged.append((output,target,work))
                 native_checks.append(write_soma(temporary,row,source,destinations,'fbx',progress,ue5_target=mannequin,ue5_skin=skin,emit=emit))
@@ -108,16 +108,16 @@ def run(request, emit=lambda *a, **k:None, *, align_floor=True):
             if destinations.intersection(p.resolve() for p in paths):raise ValueError('An export destination overlaps a committed source file.')
             stamps=[file_stat(p) for p in paths]
             scene=row.get('scene')
-            if scene is not None and context(scene['root'],project)!=scene:raise ValueError('Scene placement changed. Export again.')
+            if scene is not None and context(scene['root'],project)!=scene:raise ValueError('场景放置已更改。请重新导出。')
             staged.append((output,target,work))
             committed.append((project,kind,paths,stamps,scene))
             with np.load(project/info['asset_file'],allow_pickle=False) as data:
                 needed=('parents','fbx_rest','fbx_rest_frames','fbx_display_frames','fbx_tip_local')
-                if not all(k in data for k in needed):raise ValueError('FBX rest pose is unavailable. Use Prepare Preview first.')
+                if not all(k in data for k in needed):raise ValueError('FBX 静止姿势不可用。请先使用“准备预览”。')
                 a={k:data[k] for k in needed}
                 symmetric=None
                 if row.get('symmetric_rest',False):
-                    if not all(k in data for k in ('rest','ends')):raise ValueError('Symmetric rest data is unavailable. Use Prepare Preview first.')
+                    if not all(k in data for k in ('rest','ends')):raise ValueError('对称静止数据不可用。请先使用“准备预览”。')
                     symmetric=dict(rest=data['rest'],ends=data['ends'])
             frames=np.load(project/info['frames_file'],mmap_mode='r',allow_pickle=False)
             try:

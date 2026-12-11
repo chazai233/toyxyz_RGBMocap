@@ -19,7 +19,7 @@ def write(path, row, source, destinations, fmt, progress, *, ue5_target=None, ue
     source = source.resolve()
     kind = row['kind']
     if kind not in ('initial', KIND):
-        raise ValueError('Select the original or corrected SOMA motion.')
+        raise ValueError('请选择原始或已校正的 SOMA 动作。')
     if row.get('scene') is not None or row.get('symmetric_rest') or row.get('bvh_profile', 'generic') != 'generic':
         raise ValueError('SOMA export requires the native rest pose and Generic / Blender profile.')
 
@@ -28,7 +28,7 @@ def write(path, row, source, destinations, fmt, progress, *, ue5_target=None, ue
         inputs.track(project / name)
     inputs.track(source)
     if selected_export(project, kind) != source:
-        raise ValueError('The selected SOMA result changed. Export again.')
+        raise ValueError('所选 SOMA 结果已更改。请重新导出。')
     folder = project
     if kind != 'initial':
         correction = selected(project)
@@ -107,7 +107,7 @@ def write(path, row, source, destinations, fmt, progress, *, ue5_target=None, ue
             roots = np.concatenate((roots[:1], roots))
             local = np.concatenate((np.broadcast_to(np.eye(3), (1, JOINT_COUNT, 3, 3)), local))
         with warnings.catch_warnings():
-            warnings.filterwarnings('ignore', message='Gimbal lock detected')
+            warnings.filterwarnings('ignore', message='检测到万向节锁')
             angles = Rotation.from_matrix(local.reshape(-1, 3, 3)).as_euler('ZXY').reshape(len(roots), JOINT_COUNT, 3)
         for joint in range(JOINT_COUNT):
             angles[:, joint] = continuous_angles(angles[:, joint])

@@ -72,7 +72,7 @@ def convert(inp,out,progress=lambda:None):
         for j,order in enumerate(orders):
             column=slice(3+3*j,6+3*j)
             with warnings.catch_warnings():
-                warnings.filterwarnings('ignore',message='Gimbal lock detected')
+                warnings.filterwarnings('ignore',message='检测到万向节锁')
                 angles=Rotation.from_euler(order,values[:,column],degrees=True).as_euler('ZXY')
             for index,angle in enumerate(angles):
                 alternative=angle.copy();alternative[0]+=np.pi
