@@ -18,13 +18,13 @@ def load_profiles():
             raise ValueError('Invalid mannequin reference.')
         return {target: target_rig(data['profiles'][target]) for target in TARGETS}
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-        raise ValueError('The bundled UE5 mannequin reference is missing or invalid. Repair the RGB MoCap installation.') from error
+        raise ValueError('内置的 UE5 人体模型参考缺失或无效。请修复 RGB MoCap 安装。') from error
 
 
 def skin_for(target):
     if target not in TARGETS:
-        raise ValueError('Choose Manny or Quinn as the FBX target.')
+        raise ValueError('请选择 Manny 或 Quinn 作为 FBX 目标。')
     path = BUNDLE / (target + '.npz')
     if not path.is_file():
-        raise ValueError('The selected mannequin mesh is missing. Repair the RGB MoCap installation.')
+        raise ValueError('缺少所选的人体模型网格。请修复 RGB MoCap 安装。')
     return path

@@ -23,7 +23,7 @@ def correction_refreshes(characters, jobs, project, camera_changed=False):
         if not kinds:
             continue
         if len(kinds) != 1 or any(not t.get('source') for t in takes):
-            raise ValueError('Cannot identify the source of a character. Retarget it again.')
+            raise ValueError('无法识别角色的源。请重新重定向。')
         plans.append(dict(id=character['id'], result=kinds.pop(),
                           source_name=character.get('source_name', 'Person'),
                           takes=[dict(project=t['source'], start=t['start'],

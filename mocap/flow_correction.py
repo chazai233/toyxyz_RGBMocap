@@ -23,7 +23,7 @@ def contact_probabilities(params,n):
     # Official Flow representation is a regressed contact value, NOT logits.
     # ODE output may slightly overshoot [0,1]. Order: L ankle/toe, R ankle/toe.
     value=params.get('foot_contacts')
-    if value is None or tuple(value.shape)!=(1,n,4):raise ValueError('FlowHMR contact predictions are missing or invalid. Reconstruct the motion again.')
+    if value is None or tuple(value.shape)!=(1,n,4):raise ValueError('FlowHMR 接触预测缺失或无效。请重新重建动作。')
     values=value[0].numpy()
     if not np.isfinite(values).all():raise ValueError('Non-finite FlowHMR contact predictions')
     return np.clip(values,0,1)
@@ -115,7 +115,7 @@ def run(project,emit=lambda *a,**k:None,result='corrected_initial'):
     from .camera_alignment import read as read_alignment
     project=Path(project);kind='corrected_initial';started=time.monotonic()
     if result!=kind:raise ValueError('FlowHMR supports original or corrected original motion only')
-    if not result_is_current(project,'initial'):raise ValueError('FlowHMR source is incomplete or outdated. Reconstruct it first.')
+    if not result_is_current(project,'initial'):raise ValueError('FlowHMR 源不完整或已过期。请先重建。')
     from .models import BY_KEY
     model=BY_KEY['smplh'].path;model_stamp=file_stat(model)
     sources={'hmr4d_results.pt':file_stat(project/'hmr4d_results.pt')}
@@ -209,7 +209,7 @@ def run(project,emit=lambda *a,**k:None,result='corrected_initial'):
     if (any(file_stat(project/k)!=v for k,v in sources.items()) or file_stat(model)!=model_stamp or
         contact_revision(project,'initial')!=revision or current['fps']!=fps or effective_options(project,current,kind)!=options
         or not receipt_matches(project,current,shared) or read_alignment(project)!=alignment):
-        raise ValueError('Correction inputs changed while processing. Apply Correction again.')
+        raise ValueError('处理期间校正输入发生了变化。请重新点击“应用校正”。')
     report.update(source='initial',model_key='smplh',model_stat=model_stamp,options=options,contact_revision=revision,
         output_stat=file_stat(project/(kind+'.pt')),contacts_stat=file_stat(archive),segment_count=len(segments),
         adapter_version=VERSION,code=code_identity(),backend_sha256=sha256(Path(backend().__file__)),elapsed=time.monotonic()-started,

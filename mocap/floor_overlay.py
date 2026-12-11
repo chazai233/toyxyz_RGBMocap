@@ -32,7 +32,7 @@ def clip_polygon(points,eye,basis,near=.08):
 
 def label(height,grid,automatic,pending,enabled):
     delta=height-grid
-    relation='at grid' if abs(delta)<.0005 else f'{abs(delta)*100:.1f} cm '+('above grid' if delta>0 else 'below grid')
-    title=f'Correction floor  Y {height:+.3f} m | {relation} | '+('Auto' if automatic else 'Manual')
-    status=('Apply Correction to update motion' if pending else 'Applied correction floor') if enabled else 'Correction off | Reference plane only'
+    relation='位于网格' if abs(delta)<.0005 else f'{abs(delta)*100:.1f} cm '+('高于网格' if delta>0 else '低于网格')
+    title=f"校正地面  Y {height:+.3f} m | {relation} | "+('自动' if automatic else '手动')
+    status=('点击“应用校正”以更新动作' if pending else '已应用的校正地面') if enabled else '校正已关闭 | 仅参考平面'
     return title,status

@@ -5,6 +5,19 @@ import bpy
 import numpy as np
 from mathutils import Matrix,Vector,Quaternion
 
+
+def action_fcurves(owner):
+    """F-curves of owner's active action on Blender 4.5 and 5.x (layered actions)."""
+    anim = owner.animation_data
+    action = anim.action if anim else None
+    if action is None:
+        return []
+    if hasattr(action, 'fcurves'):  # Blender < 5.0 legacy API
+        return list(action.fcurves)
+    from bpy_extras import anim_utils
+    bag = anim_utils.action_get_channelbag_for_slot(action, anim.action_slot)
+    return list(bag.fcurves) if bag else []
+
 def progress(current,total,message):
     print('@@BLEND@@'+json.dumps(dict(current=current,total=total,message=message)),flush=True)
 
@@ -25,7 +38,7 @@ def visibility(obj,first,end):
         for prop in ('hide_viewport','hide_render'):
             setattr(obj,prop,hide);obj.keyframe_insert(data_path=prop,frame=f)
     if obj.animation_data:
-        for curve in obj.animation_data.action.fcurves:
+        for curve in action_fcurves(obj):
             if curve.data_path in ('hide_viewport','hide_render'):
                 for p in curve.keyframe_points:p.interpolation='CONSTANT'
 for actor_index,a in enumerate(job['actors']):

@@ -18,13 +18,13 @@ class SaveCancelled(Exception):
 def validate_destination(source, target):
     target = Path(target).resolve()
     if target.exists():
-        raise ValueError('Choose a new folder name. Existing folders are never overwritten.')
+        raise ValueError('请选择新的文件夹名称。现有文件夹永远不会被覆盖。')
     if not target.parent.is_dir():
-        raise ValueError('Choose an existing location for the new project folder.')
+        raise ValueError('请为新项目文件夹选择一个已存在的位置。')
     if source is not None:
         source = Path(source).resolve()
         if target.is_relative_to(source) or source.is_relative_to(target):
-            raise ValueError('Save the copy outside the current project folder.')
+            raise ValueError('请将副本保存在当前项目文件夹之外。')
     return target
 
 
@@ -36,10 +36,10 @@ def files(root):
             path = Path(directory) / name
             stamp = path.lstat()
             if path.is_symlink() or getattr(stamp, 'st_file_attributes', 0) & 0x400:
-                raise ValueError('Project contains a linked folder or file: ' + str(path))
+                raise ValueError('项目包含链接的文件夹或文件：' + str(path))
             if name in names:
                 if not stat.S_ISREG(stamp.st_mode):
-                    raise ValueError('Unsupported project file: ' + str(path))
+                    raise ValueError('不支持的项目文件：' + str(path))
                 yield path, stamp
 
 
@@ -48,7 +48,7 @@ def save_project(request, emit=lambda *a, **k: None, cancelled=lambda: False):
     target = validate_destination(source, request['target'])
     active = Path(request['active']).resolve() if source and request.get('active') else None
     if active is not None and not active.is_relative_to(source):
-        raise ValueError('Active project is outside the saved workspace.')
+        raise ValueError('当前项目位于已保存的工作区之外。')
     if source:
         from .project_workspace import is_workspace
         grouped=is_workspace(source)
@@ -73,11 +73,11 @@ def save_project(request, emit=lambda *a, **k: None, cancelled=lambda: False):
             relative=state.get('reference')
             fallback=child(source,relative) if relative else active
         else:fallback = source if (source/'input.mp4').is_file() else active
-        if fallback is None:raise ValueError('The original video is missing and no prepared clip is available.')
+        if fallback is None:raise ValueError('原始视频缺失，且没有可用的已准备片段。')
         media = fallback / 'input.mp4'
         offset = float(manifest(fallback)['start'])
     if not media.is_file():
-        raise ValueError('The project video is missing. Restore it before saving a copy.')
+        raise ValueError('项目视频缺失。请先恢复它再保存副本。')
     media_internal = source is not None and media.is_relative_to(source)
     relative_media = media.relative_to(source).as_posix() if media_internal else 'media/' + media.name
     # Each camera video is a project asset. Copy external inputs once; retain
@@ -88,7 +88,7 @@ def save_project(request, emit=lambda *a, **k: None, cancelled=lambda: False):
         from .mamma_inputs import resolved_entries
         for i,entry in enumerate(resolved_entries(source or target,camera_entries)):
             camera_path=Path(entry['path'])
-            if not camera_path.is_file():raise ValueError('Camera video is missing: '+camera_path.name)
+            if not camera_path.is_file():raise ValueError('缺少相机视频：'+camera_path.name)
             internal=source is not None and camera_path.is_relative_to(source)
             relative=(relative_media if camera_path==media else camera_path.relative_to(source).as_posix()
                       if internal else f'media/cameras/{i+1:02d}/'+camera_path.name)
@@ -98,7 +98,7 @@ def save_project(request, emit=lambda *a, **k: None, cancelled=lambda: False):
     staging = target.parent / ('.' + target.name + '.saving-' + uuid.uuid4().hex)
     def check():
         if cancelled():
-            raise SaveCancelled('Project save cancelled. The current project was kept.')
+            raise SaveCancelled('项目保存已取消。当前项目保持不变。')
     def signature(s):
         return s.st_size, s.st_mtime_ns
     def source_version(s):
@@ -112,11 +112,11 @@ def save_project(request, emit=lambda *a, **k: None, cancelled=lambda: False):
 
     def check_source(path, before):
         if source_version(path.lstat()) != source_version(before):
-            raise ValueError('Project files changed while saving. Try again when processing is idle.')
+            raise ValueError('保存期间项目文件发生了变化。请在处理空闲时重试。')
 
     def check_space(remaining):
         if shutil.disk_usage(target.parent).free < remaining + 64 * 1024**2:
-            raise OSError('Not enough free space to save this project.')
+            raise OSError('空闲空间不足，无法保存此项目。')
 
     last = 0.
     done = 0
@@ -126,7 +126,7 @@ def save_project(request, emit=lambda *a, **k: None, cancelled=lambda: False):
         dest.parent.mkdir(parents=True, exist_ok=True)
         with path.open('rb') as src, dest.open('xb') as dst:
             if source_version(os.fstat(src.fileno())) != source_version(before):
-                raise ValueError('Project files changed while saving. Try again when processing is idle.')
+                raise ValueError('保存期间项目文件发生了变化。请在处理空闲时重试。')
             while True:
                 check()
                 block = src.read(4 * 1024**2)
@@ -135,14 +135,14 @@ def save_project(request, emit=lambda *a, **k: None, cancelled=lambda: False):
                 dst.write(block)
                 done += len(block)
                 if time.monotonic() - last > .15:
-                    emit('progress', phase='copy', current=done, total=total, message='Copying project files')
+                    emit('progress', phase='copy', current=done, total=total, message='正在复制项目文件')
                     last = time.monotonic()
         check_source(path, before)
         shutil.copystat(path, dest)
         if signature(dest.stat()) != signature(before):
-            raise ValueError('The destination cannot preserve project file timestamps. Choose another drive.')
+            raise ValueError('目标位置无法保留项目文件的时间戳。请选择其他驱动器。')
     try:
-        emit('progress', phase='scan', current=0, total=0, message='Checking project files and free space')
+        emit('progress', phase='scan', current=0, total=0, message='正在检查项目文件和可用空间')
         total = 0
         links = {}
         if source:
@@ -168,7 +168,7 @@ def save_project(request, emit=lambda *a, **k: None, cancelled=lambda: False):
                 group = link_group(path, stamp)
                 if group is not None:
                     if not links.get(group):
-                        raise ValueError('Project files changed while saving. Try again when processing is idle.')
+                        raise ValueError('保存期间项目文件发生了变化。请在处理空闲时重试。')
                     links[group] -= 1
                     existing = copies.get(group)
                     if existing is not None:
@@ -187,7 +187,7 @@ def save_project(request, emit=lambda *a, **k: None, cancelled=lambda: False):
                         copies[group] = destination
                 copy_file(path, destination, stamp)
             if any(links.values()):
-                raise ValueError('Project files changed while saving. Try again when processing is idle.')
+                raise ValueError('保存期间项目文件发生了变化。请在处理空闲时重试。')
         if not media_internal:
             copy_file(media, staging / relative_media, media.stat())
         for camera_path,relative in camera_copies:
@@ -195,13 +195,13 @@ def save_project(request, emit=lambda *a, **k: None, cancelled=lambda: False):
         if not source:
             from . import video
             from .project_workspace import create
-            emit('progress', phase='prepare', current=0, total=0, message='Saving the video project')
+            emit('progress', phase='prepare', current=0, total=0, message='正在保存视频项目')
             create(staging,media,video.probe(media),request['model'])
             active_relative=None
         else:
             active_relative = active.relative_to(source) if active else None
         check()
-        emit('progress', phase='commit', current=0, total=0, message='Finishing the saved project')
+        emit('progress', phase='commit', current=0, total=0, message='正在完成保存的项目')
         if grouped:
             value=manifest(staging)
             value.update(name=target.name,media=relative_media,time_offset=offset,active_model=request.get('model',value['active_model']))
@@ -239,7 +239,7 @@ def save_project(request, emit=lambda *a, **k: None, cancelled=lambda: False):
                 atomic_json(path,data)
             atomic_json(staging/'project.json',value)
             check()
-            if target.exists():raise ValueError('The destination appeared during saving. Choose another folder name.')
+            if target.exists():raise ValueError('保存期间目标位置已出现同名文件夹。请选择其他文件夹名称。')
             staging.rename(target)
             emit('project_saved',project=str(target/active_relative) if active_relative is not None else str(target),root=str(target))
             return target
@@ -279,7 +279,7 @@ def save_project(request, emit=lambda *a, **k: None, cancelled=lambda: False):
             track_face=(request.get('workspace_view') or {}).get('track_face',False)))
         check()
         if target.exists():
-            raise ValueError('The destination appeared during saving. Choose another folder name.')
+            raise ValueError('保存期间目标位置已出现同名文件夹。请选择其他文件夹名称。')
         staging.rename(target)
         emit('project_saved', project=str(target / active_relative), root=str(target))
         return target

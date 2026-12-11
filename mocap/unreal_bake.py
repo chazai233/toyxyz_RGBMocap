@@ -66,7 +66,7 @@ class BakeTake:
         if not isinstance(frames, np.ndarray):
             frames = np.load(frames, mmap_mode='r', allow_pickle=False)
         if len(frames) != count:
-            raise ValueError('The prepared take changed. Reconnect it and try again.')
+            raise ValueError('准备好的片段已更改。请重新连接后重试。')
         parents = [bone[1] for bone in self.rig.bones]
         face = self.face.samples(count) if include_face and self.face else None
         if face is not None:
@@ -133,7 +133,7 @@ class BakeRequest(BaseHTTPRequestHandler):
         except (ValueError, KeyError):
             take = None
         if take is None:
-            self.send_error(409, 'The connected take changed. Select Bake again.')
+            self.send_error(409, '已连接的片段已更改。请重新选择“烘焙”。')
             return
         blocks = take.encode(self.server.convert, self.server.stopping,
                              include_face=self.headers.get('X-RGBMoCap-Face') == '1')

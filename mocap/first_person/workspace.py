@@ -10,12 +10,12 @@ from .motion import ARM_LENGTHS, TAKE_NAME, TILT_TAKE_NAME
 
 class FirstPersonWorkspace:
     def choose_first_person_camera(self):
-        selected,_=QFileDialog.getOpenFileName(self,"Open ViDiHand2 Camera JSON",filter="Camera JSON (*.json)")
+        selected,_=QFileDialog.getOpenFileName(self,'打开 ViDiHand2 相机 JSON',filter='相机 JSON (*.json)')
         if selected:
             self.first_person_camera_path=Path(selected)
             self.first_person_camera.setCurrentIndex(self.first_person_camera.findData("manual"))
             self.first_person_camera_file.setToolTip(selected)
-            self.status.setText("Calibration selected: "+self.first_person_camera_path.name)
+            self.status.setText('已选择标定：'+self.first_person_camera_path.name)
 
     def clear_first_person_calibration(self):
         self.first_person_camera_path = None
@@ -48,8 +48,8 @@ class FirstPersonWorkspace:
         self.first_person_auto_lengths.setEnabled(not self.busy)
         self.update_arm_length_controls()
         self.update_first_person_camera_editor()
-        self.run_button.setToolTip("Track hands and fingers and derive head motion from the camera.")
-        self.people_help_dialog.setText("The camera wearer is the actor. ViDiHand2 tracks both hands and fingers.")
+        self.run_button.setToolTip('追踪手部和手指，并根据相机推导头部动作。')
+        self.people_help_dialog.setText('相机佩戴者即演员。ViDiHand2 追踪双手和手指。')
 
     def update_first_person_camera_editor(self):
         view = self.motion_view
@@ -106,7 +106,7 @@ class FirstPersonWorkspace:
         self.stop_playback()
         self.slider.setValue(0)
         self.seek(0)
-        self.view_choice.setCurrentText("Perspective")
+        self.view_choice.setCurrentIndex(self.view_choice.findData("Perspective"))
         self.viewport_checks["show_cameras"].setChecked(True)
         view = self.motion_view
         view.pan = center - view.scene_center
@@ -147,7 +147,7 @@ class FirstPersonWorkspace:
             return
         self.cancel_first_person_camera_edit()
         self.refresh_results()
-        self.status.setText("First-frame camera adjustment applied to the take.")
+        self.status.setText('第一帧相机调整已应用到片段。')
 
     def run_first_person(self):
         from .runtime import load_settings
@@ -160,7 +160,7 @@ class FirstPersonWorkspace:
             self.choose_video()
             return
         if not self.info or not self.video_readable:
-            self.status.setText("Wait for the video preview to finish opening.")
+            self.status.setText('请等待视频预览打开完成。')
             return
         try:
             load_settings()
@@ -169,7 +169,7 @@ class FirstPersonWorkspace:
             self.log.append(str(error))
             return
         except (OSError,ValueError) as error:
-            self.status.setText("Check ViDiHand2 setup. See docs/FIRST_PERSON_ARMS.md.")
+            self.status.setText('请检查 ViDiHand2 设置。参见 docs/FIRST_PERSON_ARMS.md。')
             self.log.append(str(error))
             return
         mode=self.first_person_camera.currentData()
@@ -178,7 +178,7 @@ class FirstPersonWorkspace:
             if not (self.first_person_camera_path and self.first_person_camera_path.is_file()):
                 return
         if mode=="automatic" and missing("flow_camera"):
-            self.status.setText("Prepare VGGT-Omega in Model Manager.")
+            self.status.setText('请在模型管理器中准备 VGGT-Omega。')
             self.open_model_manager()
             return
         first,end=self.processing_range()
@@ -219,7 +219,7 @@ class FirstPersonWorkspace:
         self.jobs.clear()
         worker=self.process
         self.cancel_button.setEnabled(False)
-        self.status.setText("Cancelling ViDiHand2...")
+        self.status.setText('正在取消 ViDiHand2...')
         QTimer.singleShot(4500,lambda: worker.kill() if self.process is worker else None)
 
     def apply_first_person_preview(self, data):
@@ -248,7 +248,7 @@ class FirstPersonWorkspace:
         self.correction_note.hide()
         self.refine_preview_note.hide()
         if self.motion_view.first_person_arms is not None:
-            self.preview_help.setText(f"Arm IK solved {summary['arm_count']}/{summary['hand_count']} tracked hand poses.")
+            self.preview_help.setText(f"手臂 IK 已求解 {summary['arm_count']}/{summary['hand_count']} 个追踪到的手部姿态。")
         else:
-            self.preview_help.setText("ViDiHand2 hands and camera-driven head." if anchor is not None else "")
+            self.preview_help.setText('ViDiHand2 手部及相机驱动的头部。' if anchor is not None else "")
         self.update_readiness()

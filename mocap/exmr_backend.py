@@ -44,7 +44,7 @@ def activate():
     from .models import BY_KEY,ready
     root=UPSTREAM/'ExMR'
     for name in ('exmr','third_party/sapiens2/sapiens','third_party/hamer/hamer','third_party/dinov3'):
-        if not (root/name).is_dir():raise RuntimeError('ExMR runtime is missing. Repair the application installation.')
+        if not (root/name).is_dir():raise RuntimeError('缺少 ExMR 运行环境。请修复程序安装。')
     for path in (root,root/'third_party/sapiens2',root/'third_party/hamer'):
         if str(path) not in sys.path:sys.path.insert(0,str(path))
     os.environ.update(PYOPENGL_PLATFORM='win32',WANDB_MODE='disabled',PYTHONNOUSERSITE='1')
@@ -112,7 +112,7 @@ def camera(project,emit):
     if not valid:
         if config['static_camera']:rotations=np.broadcast_to(np.eye(3,dtype=np.float32),(state['frames'],3,3)).copy()
         else:
-            emit('progress',current=0,total=0,message='ExMR: estimate one scene camera rotation (SimpleVO)')
+            emit('progress',current=0,total=0,message='ExMR：估计一个场景相机旋转 (SimpleVO)')
             from .exmr_camera import rotations as estimate_rotations
             rotations=np.asarray(estimate_rotations(root/'input.mp4',state['frames']),np.float32)
         if rotations.shape!=(state['frames'],3,3) or not np.isfinite(rotations).all():raise ValueError('ExMR camera has incomplete frames')
@@ -205,7 +205,7 @@ def run_stage(project,stage,result,emit,force=False,feature_phase=None):
     if feature_phase not in (None,'body','hand') or (feature_phase and stage!='exmr_features'):raise ValueError('Invalid ExMR feature phase')
     if n<1:raise ValueError('ExMR clip is empty')
     absent=missing(stage)
-    if absent:raise ValueError('Open ExMR Model Manager and prepare: '+', '.join(m.name for m in absent))
+    if absent:raise ValueError('请打开 ExMR 模型管理器并准备：'+', '.join(m.name for m in absent))
     signature=identity(project,stage);receipt=project/(stage+'_receipt.json');pending=project/(stage+'_pending.json')
     outputs={'exmr_preprocess':['exmr_keypoints.pt'],'exmr_features':['exmr_body_features.pt','exmr_hand_features.pt'],
              'exmr':['exmr_results.pt','hmr4d_results.pt','initial_sources.json','exmr_camera_sources.json']}[stage]
@@ -222,7 +222,7 @@ def run_stage(project,stage,result,emit,force=False,feature_phase=None):
     except (OSError,ValueError,KeyError,RuntimeError,EOFError):cached=False
     if cached:
         complete_stage(project,stage,project/outputs[0],old.get('elapsed',0),True,emit);return
-    if not torch.cuda.is_available():raise RuntimeError('ExMR requires a supported NVIDIA CUDA GPU. Check System in Help for details.')
+    if not torch.cuda.is_available():raise RuntimeError('ExMR 需要受支持的 NVIDIA CUDA GPU。详情请在“帮助”中使用“检查系统”。')
     started=time.monotonic()
     free,total=torch.cuda.mem_get_info();set_memory_budget(free,total)
     torch.set_num_threads(4);cv2.setNumThreads(2);torch.manual_seed(0);np.random.seed(0)
@@ -239,7 +239,7 @@ def run_stage(project,stage,result,emit,force=False,feature_phase=None):
     if tuple(k.shape)!=(n,3,3) or not torch.isfinite(k).all():raise ValueError('Invalid original camera intrinsics')
     if stage=='exmr_preprocess':
         from exmr.preprocessing.keypoints.sapiens2 import Sapiens2Keypoints
-        emit('progress',current=0,total=n,message='ExMR: body, hand and foot keypoints (Balanced)')
+        emit('progress',current=0,total=n,message='ExMR：身体、手部和脚部关键点（均衡）')
         from .memory_mode import run as memory_run
         directory=frame_dir(project,n)
         def keypoints(low):
@@ -272,7 +272,7 @@ def run_stage(project,stage,result,emit,force=False,feature_phase=None):
                     del values
             except (OSError,ValueError,KeyError,RuntimeError,EOFError):pass
         if not body_valid:
-            emit('progress',current=0,total=n,message='ExMR: SAM body features')
+            emit('progress',current=0,total=n,message='ExMR：SAM 身体特征')
             values=memory_run('ExMR body features',body_features,5.5,emit)
             save_tensor(values,project/'exmr_body_features.pt');del values;gc.collect();torch.cuda.empty_cache()
             if identity(project,stage)!=signature:raise ValueError('ExMR inputs changed during body feature extraction')
@@ -284,7 +284,7 @@ def run_stage(project,stage,result,emit,force=False,feature_phase=None):
         from exmr.preprocessing.hand_features import HamerHandFeatures
         points=load(project/'exmr_keypoints.pt')
         hand_boxes=P.hand_boxes(points,'sapiens2')
-        emit('progress',current=0,total=n,message='ExMR: left and right hand features')
+        emit('progress',current=0,total=n,message='ExMR：左右手特征')
         def hand_features(low):
             model=acquire(model_key('hamer',*[BY_KEY[key].path for key in ('hand_hamer','hand_mean','mano_right')],low_memory=low),
                 lambda:HamerHandFeatures(weights/'hamer',batch_size=8,num_workers=0,low_memory=low))
@@ -297,7 +297,7 @@ def run_stage(project,stage,result,emit,force=False,feature_phase=None):
         if len(rotations)!=n:raise ValueError('ExMR take camera and motion lengths differ')
         data=P.model_inputs(load(project/'exmr_keypoints.pt'),boxes,k,rotations,
             load(project/'exmr_body_features.pt'),load(project/'exmr_hand_features.pt'),'sapiens2')
-        emit('progress',current=0,total=n,message='ExMR: reconstruct and refine full body, feet and fingers')
+        emit('progress',current=0,total=n,message='ExMR：重建并优化全身、脚部和手指')
         from exmr.model.exmr import ExMR
         model=acquire(model_key('exmr',BY_KEY['exmr'].path,BY_KEY['smplx'].path),
             lambda:ExMR.from_pretrained(BY_KEY['exmr'].path,BY_KEY['smplx'].path))

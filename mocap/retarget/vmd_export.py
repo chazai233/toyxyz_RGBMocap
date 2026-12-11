@@ -17,6 +17,11 @@ def name_bytes(name,size):
     return raw.ljust(size,b'\0')
 
 
+def bone_hidden(pose_bone):
+    """Pose visibility: PoseBone.hide on Blender 5.x, Bone.hide on 4.5."""
+    return pose_bone.hide if hasattr(pose_bone, 'hide') else pose_bone.bone.hide
+
+
 def rotation_carrier(arm, root, compensate):
     """Keep native hidden grant helpers unkeyed; carry the waist turn above them.
 
@@ -25,14 +30,14 @@ def rotation_carrier(arm, root, compensate):
     Move the whole-body transform to the existing trajectory root instead.
     This changes VMD channels only, never the stored rig or baked motion.
     """
-    hidden = [arm.pose.bones[n] for n in compensate if arm.data.bones[n].hide]
+    hidden = [arm.pose.bones[n] for n in compensate if bone_hidden(arm.pose.bones[n])]
     if not hidden:
         return None, []
     sources = {pb.mmd_bone.additional_transform_bone for pb in hidden}
     if len(sources) != 1:
         raise ValueError('VMD export cannot safely bake these hidden PMX grant controls.')
     waist = arm.pose.bones[next(iter(sources))]
-    if (waist.mmd_bone.name_j or waist.name) != '腰' or waist == root or root.bone.hide:
+    if (waist.mmd_bone.name_j or waist.name) != '腰' or waist == root or bone_hidden(root):
         raise ValueError('VMD waist cancellation requires a visible ancestor motion root.')
     for pb in hidden:
         if (not pb.name.startswith('腰キャンセル') or
@@ -60,13 +65,13 @@ class IncompatibleCenter(ValueError):
 
 
 def center_motion_bone(arm, root, names):
-    error = 'Cannot export with Center (センター). Choose Current root for this PMX model.'
+    error = '无法使用 Center (センター) 导出。此 PMX 模型请选择“当前根骨骼”。'
     candidates = [pb for pb in arm.pose.bones
                   if not pb.is_mmd_shadow_bone and (pb.mmd_bone.name_j or pb.name) == 'センター']
     if len(candidates) != 1 or root.parent is not None:
         raise IncompatibleCenter(error)
     center = candidates[0]
-    if center == root or center.bone.hide:
+    if center == root or bone_hidden(center):
         raise IncompatibleCenter(error)
     chain = []
     parent = center.parent
@@ -113,9 +118,9 @@ def export_vmd(folder, target, transform, label, placement='original', root_bone
         try:
             _export_vmd(folder, target, transform, label, placement, 'center', foot_ik, automatic=True)
         except IncompatibleCenter:
-            print('CHARACTER: Center is incompatible with independent foot IK on this take. Using Current root.', flush=True)
+            print('CHARACTER: 在此片段中 Center 与独立脚部 IK 不兼容。改用当前根骨骼。', flush=True)
         else:
-            print('CHARACTER: Root motion saved on Center (センター).', flush=True)
+            print('CHARACTER: 根运动已保存在 Center (センター) 上。', flush=True)
             return
     _export_vmd(folder, target, transform, label, placement, 'root' if root_bone == 'auto' else root_bone, foot_ik)
 
@@ -150,7 +155,7 @@ def _export_vmd(folder, target, transform, label, placement, root_bone, foot_ik,
         # These controls must remain at native identity; their grant now also
         # sees identity at the waist. Do not emit ineffective hidden keys.
         for name in list(compensate):
-            if arm.data.bones[name].hide:
+            if bone_hidden(arm.pose.bones[name]):
                 compensate.pop(name)
                 names.discard(name)
     ik_controls = {c.subtarget for pb in arm.pose.bones for c in pb.constraints
@@ -182,7 +187,7 @@ def _export_vmd(folder, target, transform, label, placement, root_bone, foot_ik,
     if center is not None:
         root_label = root.mmd_bone.name_j or root.name
         if root_label in ik or any((pb.mmd_bone.name_j or pb.name) == root_label for pb in bones):
-            raise IncompatibleCenter('This PMX requires keys with the original root name. Choose Current root.')
+            raise IncompatibleCenter('此 PMX 需要使用原始根骨骼名称的关键帧。请选择“当前根骨骼”。')
     ik_names=[name_bytes(n,20) for n in sorted(ik)]
     scene=bpy.context.scene;fps=scene.render.fps/scene.render.fps_base
     start,end=scene.frame_start,scene.frame_end
@@ -222,7 +227,7 @@ def _export_vmd(folder, target, transform, label, placement, root_bone, foot_ik,
                     root_basis.translation = root_basis.translation - inverse_root_axes @ planar_offset
                 if center is not None:
                     if any(not identity_basis(pb) for pb in center_chain):
-                        raise IncompatibleCenter('Animated PMX controls above Center prevent transfer. Choose Current root.')
+                        raise IncompatibleCenter('Center 之上有带动画的 PMX 控制器，无法转移。请选择“当前根骨骼”。')
                     # VMD stores translation and rotation only.
                     root_motion = Matrix.LocRotScale(root_basis.translation, root_basis.to_quaternion().normalized(), None)
                     center_basis = root_to_center @ root_motion @ center_to_root
@@ -254,7 +259,7 @@ def _export_vmd(folder, target, transform, label, placement, root_bone, foot_ik,
                     if pb.name in previous and q.dot(previous[pb.name])<0:q.negate()
                     previous[pb.name]=q.copy()
                     f.write(encoded_name);f.write(struct.pack('<I3f4f',frame,*loc,q.x,q.y,q.z,q.w));f.write(linear)
-                if frame%60==0:print(f'CHARACTER: Saving VMD {frame+1}/{count}',flush=True)
+                if frame%60==0:print(f"CHARACTER: 正在保存 VMD {frame+1}/{count}",flush=True)
             f.write(struct.pack('<4I',0,0,0,0)) # morph, camera, light, shadow
             f.write(struct.pack('<IIBI',1,0,1,len(ik_names)))
             for name in ik_names:f.write(name+b'\0') # disable IK: retain baked FK contacts

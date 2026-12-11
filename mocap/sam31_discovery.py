@@ -76,7 +76,7 @@ def discover(project, prompt, anchor_time, points, emit, *, force_offload=False)
         seed = min(count-1, round((anchor_time - manifest['start']) * manifest['fps']))
     weight = BY_KEY['sam31_people']
     if not ready(weight):
-        raise ValueError('Prepare the SAM 3.1 checkpoint in Model Manager.')
+        raise ValueError('请在模型管理器中准备 SAM 3.1 检查点。')
     folder = location()
     identity = [media_receipt(project), REVISION, weight.expected_sha256, str(torch.__version__),
                 sha256(Path(__file__)), sha256(Path(sam31_engine.__file__)),
@@ -106,8 +106,8 @@ def discover(project, prompt, anchor_time, points, emit, *, force_offload=False)
         reason = 'Retrying with CPU tracking state and mask cache after CUDA out of memory.'
     elif use_offload:
         reason += ' Tracking state and mask cache will use CPU RAM.'
-    announce('SAM 3.1 person tracking', 'low_memory' if use_offload else 'auto', reason, emit)
-    emit('progress', current=0, total=count, message='Loading SAM 3.1')
+    announce('SAM 3.1 人物追踪', 'low_memory' if use_offload else 'auto', reason, emit)
+    emit('progress', current=0, total=count, message='正在加载 SAM 3.1')
     try:
         predictor = sam31_engine.predictor(weight.path, folder)
         scope = sam31_engine.offload_tracking(predictor) if use_offload else nullcontext()
@@ -194,7 +194,7 @@ def _track(project, manifest, predictor, digest, prompt, seed, points, emit):
                             entry['_sample'] = (frame, int(x1), int(y1), int(x2), int(y2))
                     if len(processed) % 15 == 0 or len(processed) == count:
                         emit('progress', current=len(processed), total=count,
-                             message=f'SAM 3.1 tracking: {len(people)} people')
+                             message=f"SAM 3.1 追踪：{len(people)} 个人物")
         finally:
             predictor.handle_request(dict(type='close_session', session_id=session))
         if len(processed) != count or min(processed, default=-1) != 0 or max(processed, default=-1) != count-1:
@@ -255,13 +255,13 @@ def main(arguments, emit, *, force_offload=False):
         emit('complete', stage=stage, output=str(output), elapsed=monotonic()-started)
         return 0
     except _FastTrackingOOM as error:
-        emit('info', message=f'SAM 3.1 CUDA out of memory in fast tracking. {error}')
+        emit('info', message=f"SAM 3.1 快速追踪时 CUDA 内存不足。{error}")
         return RETRY_WITH_OFFLOAD
     except Exception as error:
         import traceback
         traceback.print_exc()
         message = str(error)
         if 'out of memory' in message.lower():
-            message += ' Trim to a shorter clip or close other GPU applications and try again.'
+            message += ' 请裁剪为更短的片段，或关闭其他 GPU 程序后重试。'
         emit('failed', stage=stage, message=message)
         return 1

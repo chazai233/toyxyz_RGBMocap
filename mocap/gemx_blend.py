@@ -49,7 +49,7 @@ def run(row, request, emit):
                     block[:, :, 1] *= -1
                     output.write(np.ascontiguousarray(block, dtype='<f4').tobytes())
                     emit('progress', stage=STAGE, current=min(frames, start+32), total=frames,
-                         message='Baking the exact SOMA surface')
+                         message='正在烘焙精确的 SOMA 表面')
         finally:
             surface._mmap.close()
             native._mmap.close()

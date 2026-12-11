@@ -20,7 +20,7 @@ def prepare_cameras(root,rows):
     rows=[(ident,p) for ident,p in rows if (p/'hmr4d_results.pt').is_file() and (p/'flow_placement.json').is_file()]
     calibrated=[json.loads((p/'flow_world.json').read_text(encoding='utf-8')) for _,p in rows if current(p)]
     if any((p/'flow_world.json').exists() or (p/'flow_world_pending.json').exists() for _,p in rows) and len(calibrated)!=len(rows):
-        raise ValueError('FlowHMR scene contains different placement generations. Use Prepare Preview for all people.')
+        raise ValueError('FlowHMR 场景包含不同批次的放置。请对所有人物使用“准备预览”。')
     # Equal actor/take estimates; no arbitrary inter-person spacing or body scale.
     estimates={}
     for ident,p in rows:
@@ -38,7 +38,7 @@ def prepare_cameras(root,rows):
         placement=json.loads((project/'flow_placement.json').read_text(encoding='utf-8'))
         k=np.asarray(placement['intrinsics'],float)
         if intrinsic is not None and not np.allclose(k,intrinsic,atol=1e-5):
-            raise ValueError('People do not share original-frame camera intrinsics. Prepare Preview after reconstructing matching takes.')
+            raise ValueError('人物没有共享原始帧相机内参。请在重建匹配的片段后执行“准备预览”。')
         intrinsic=k
         model=BY_KEY['smplh'].path
         mesh=json.loads((project/'initial_mesh.json').read_text(encoding='utf-8')) if not model.exists() else {}
@@ -81,7 +81,7 @@ def load_scene(root,kind,cancelled):
             arrays={}
             try:
                 loaded=open_preview(project,kind,cancelled)
-                if not loaded:raise ValueError('FlowHMR native preview is unavailable. Use Prepare Preview.')
+                if not loaded:raise ValueError('FlowHMR 原生预览不可用。请使用“准备预览”。')
                 arrays,asset,info=loaded
                 arrays['joints']=mapped_array(project/(kind+'_joints.npz'),'joints',cancelled)
                 arrays['joints'].max_blocks=1
@@ -95,7 +95,7 @@ def load_scene(root,kind,cancelled):
                 track=load_contact_track(project,base_result(kind),cancelled)
                 if track and track['context']['frames']==take.frames and track['context']['fps']==take.fps:
                     interval_count+=sum(map(len,track['ranges']))
-                    if interval_count>65536:raise ValueError('Scene contact metadata exceeds 65536 intervals. Trim the video.')
+                    if interval_count>65536:raise ValueError('场景接触元数据超过 65536 个区间。请裁剪视频。')
                     take.set_contacts(track['ranges'][:4]);take.contact_revision=track['revision'];take.contact_track=track
                     if kind.startswith('corrected_'):
                         take.body_contacts=track.get('body_contacts')

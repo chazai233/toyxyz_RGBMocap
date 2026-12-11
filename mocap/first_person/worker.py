@@ -152,7 +152,7 @@ def checkpoint_paths(upstream, managed):
         else:
             files[relative] = path
     if missing:
-        raise FileNotFoundError("Open Model Manager > ViDiHand2 to download or import: " + ", ".join(missing))
+        raise FileNotFoundError('请打开“模型管理器 > ViDiHand2”下载或导入：' + ", ".join(missing))
     return files
 
 
@@ -170,14 +170,14 @@ def track_hands(files, video_name, rgb, key, fps):
     from .mano_preview import cache_template
 
     torch.set_num_threads(4)
-    progress("Tracking both hands with ViDiHand2")
+    progress('正在使用 ViDiHand2 追踪双手')
     tracker = load_model()
     sample = {"name":video_name,"video":rgb,"K":key,"fps":fps,"source_frame_ids":np.arange(len(rgb))}
     joint = tracker(sample,fit_mano=False)["joint"]
     try:
         cache_template(tracker.mano)
     except (OSError, ValueError) as error:
-        print(f"Could not prepare the MANO preview: {error}", file=sys.stderr, flush=True)
+        print(f"无法准备 MANO 预览：{error}", file=sys.stderr, flush=True)
     del tracker
     torch.cuda.empty_cache()
     return np.asarray(joint["joints3d"],dtype=float), np.asarray(joint["valid"],dtype=bool)
@@ -190,7 +190,7 @@ def run(args):
         upstream = args.upstream.resolve()
         files = checkpoint_paths(upstream, args.managed_models)
         sys.path.insert(0,str(upstream))
-    progress("Decoding the video")
+    progress('正在解码视频')
     rgb,fps,source_size = decode_video(args.video)
     size = tuple(rgb.shape[2:0:-1])
     key,orient,center,mode = cameras(args.camera,len(rgb),fps,source_size,size,args.camera_start)
@@ -203,8 +203,8 @@ def run(args):
                 or abs(float(prior["fps"])-fps)>.1
                 or tuple(prior["source_size"])!=source_size or tuple(prior["video_size"])!=size
                 or not np.array_equal(prior["K"],key.astype(np.float32))):
-            raise ValueError("Saved hand tracks do not match this video and camera. Reconstruct 3D first.")
-        progress("Reusing the saved ViDiHand2 hand tracks")
+            raise ValueError('已保存的手部轨迹与此视频和相机不匹配。请先运行“重建 3D”。')
+        progress('正在复用已保存的 ViDiHand2 手部轨迹')
         hand,tracked = prior["hand_camera"].astype(float),prior["tracked"]
     if (hand.shape != (len(rgb),2,21,3) or tracked.shape != (len(rgb),2)
             or not np.isfinite(hand[tracked]).all() or not tracked.any()):
@@ -223,7 +223,7 @@ def run(args):
         os.replace(part,args.output)
     finally:
         part.unlink(missing_ok=True)
-    progress(f"Ready. Tracked {int(tracked.sum())} hand poses across {len(rgb)} frames.")
+    progress(f"就绪。在 {len(rgb)} 帧中追踪到 {int(tracked.sum())} 个手部姿态。")
 
 
 def main():

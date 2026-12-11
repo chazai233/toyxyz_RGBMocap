@@ -22,29 +22,29 @@ class StreamWorkspace:
         page = QWidget()
         column = QVBoxLayout(page)
         column.setContentsMargins(5, 5, 5, 5)
-        column.addWidget(QLabel('Target'))
+        column.addWidget(QLabel('目标'))
         self.stream_target = QComboBox()
-        self.stream_target.addItems(['None', 'Blender', 'Unreal Live Link'])
-        self.stream_target.setAccessibleName('Stream target')
+        self.stream_target.addItems(['无', 'Blender', 'Unreal Live Link'])
+        self.stream_target.setAccessibleName('串流目标')
         column.addWidget(self.stream_target)
         self.stream_port_controls = QWidget()
         port_controls = QVBoxLayout(self.stream_port_controls)
         port_controls.setContentsMargins(0, 0, 0, 0)
         port_controls.setSpacing(4)
-        port_label = QLabel('Port')
+        port_label = QLabel('端口')
         port_controls.addWidget(port_label)
         port_row = QHBoxLayout()
         self.stream_port = QSpinBox()
         self.stream_port.setRange(1024, 65535)
         self.stream_port.setValue(PORT)
         self.stream_port.setKeyboardTracking(False)
-        self.stream_port.setAccessibleName('Blender stream port')
-        self.stream_port.setToolTip('Match this port in Blender. Press Enter or leave the field to apply.')
+        self.stream_port.setAccessibleName('Blender 串流端口')
+        self.stream_port.setToolTip('在 Blender 中使用相同的端口。按 Enter 或离开输入框以应用。')
         port_label.setBuddy(self.stream_port)
         port_row.addWidget(self.stream_port, 1)
-        reset_port = QPushButton('Reset')
-        reset_port.setAccessibleName('Reset Blender stream port')
-        reset_port.setToolTip(f'Restore the default Blender stream port ({PORT}).')
+        reset_port = QPushButton('重置')
+        reset_port.setAccessibleName('重置 Blender 串流端口')
+        reset_port.setToolTip(f"恢复默认的 Blender 串流端口（{PORT}）。")
         reset_port.clicked.connect(self.reset_stream_port)
         port_row.addWidget(reset_port)
         port_controls.addLayout(port_row)
@@ -53,25 +53,25 @@ class StreamWorkspace:
         self.stream_unreal_controls = QWidget()
         unreal_controls = QVBoxLayout(self.stream_unreal_controls)
         unreal_controls.setContentsMargins(0, 0, 0, 0)
-        note = QLabel('Body bones + optional face · offline motion\nIn Unreal: Live Link > Add Source > Message Bus Source > RGB MoCap.')
+        note = QLabel('身体骨骼 + 可选面部 · 离线动作\n在 Unreal 中：Live Link > Add Source > Message Bus Source > RGB MoCap。')
         note.setWordWrap(True)
         unreal_controls.addWidget(note)
-        retry = QPushButton('Retry connection')
-        retry.setToolTip('Restart the optional Live Link sender after setup or a connection error.')
+        retry = QPushButton('重试连接')
+        retry.setToolTip('在设置或连接出错后，重新启动可选的 Live Link 发送器。')
         retry.clicked.connect(self.restart_unreal_stream)
         unreal_controls.addWidget(retry)
-        self.stream_reference_button = QPushButton('Export Reference FBX...')
-        self.stream_reference_button.setToolTip('Export the exact reference rig for the highlighted person at the current frame. Uses the Blender runtime.')
+        self.stream_reference_button = QPushButton('导出参考 FBX...')
+        self.stream_reference_button.setToolTip('为高亮人物导出当前帧的精确参考骨架。使用 Blender 运行环境。')
         self.stream_reference_button.clicked.connect(self.export_stream_reference)
         unreal_controls.addWidget(self.stream_reference_button)
         column.addWidget(self.stream_unreal_controls)
         self.stream_unreal_controls.hide()
         self.stream_people = QListWidget()
         self.stream_people.setObjectName('streamPeopleList')
-        self.stream_people.setAccessibleName('People to stream')
+        self.stream_people.setAccessibleName('要串流的人物')
         column.addWidget(self.stream_people, 1)
-        self.stream_prepare_button = QPushButton('Prepare Stream Previews')
-        self.stream_prepare_button.setToolTip('Build missing stream skeletons for the selected motion result using saved takes.')
+        self.stream_prepare_button = QPushButton('准备串流预览')
+        self.stream_prepare_button.setToolTip('使用已保存的片段为所选动作结果构建缺失的串流骨架。')
         self.stream_prepare_button.clicked.connect(self.prepare_stream_previews)
         column.addWidget(self.stream_prepare_button)
         self.stream_prepare_button.hide()
@@ -146,11 +146,11 @@ class StreamWorkspace:
                 sender = BoneStream(port)
             except OSError as error:
                 if active is None:
-                    self._stream_port_error = f'Cannot open port {port}. Choose another port or press Enter to retry.'
+                    self._stream_port_error = f"无法打开端口 {port}。请选择其他端口或按 Enter 重试。"
                 else:
                     self.stream_port.setValue(active.port)
-                    self._stream_port_error = f'Cannot open port {port}. Still listening on 127.0.0.1:{active.port}.'
-                self.log.append(f'Blender stream could not open port {port}: {error}')
+                    self._stream_port_error = f"无法打开端口 {port}。仍在监听 127.0.0.1:{active.port}。"
+                self.log.append(f"Blender 串流无法打开端口 {port}：{error}")
             else:
                 self.close_stream()
                 self._stream_sender = sender
@@ -198,12 +198,12 @@ class StreamWorkspace:
                 continue
             ident = person['id']
             if self.scene_data is None:
-                states[ident] = 'Waiting for shared scene'
+                states[ident] = '正在等待共享场景'
                 continue
             takes = self.scene_data.takes.get(ident, ())
             ready = sum(stream_rig(take.target_asset) is not None and 'rig' in take.arrays for take in takes)
             if ready < total:
-                states[ident] = 'Some takes unavailable' if ready else 'Preview unavailable'
+                states[ident] = '部分片段不可用' if ready else '预览不可用'
         return states
 
     def prepare_stream_previews(self):
@@ -216,8 +216,7 @@ class StreamWorkspace:
                     for person in self.people_state['people'] if person['id'] in needs_preview
                     for take in person.get('takes', ())]
         if projects and not self.prepare_target_preview(projects=projects):
-            self.status.setText('No stream previews can be prepared for this result. Check the take in People, '
-                                'choose an available motion result or apply Motion Correction.')
+            self.status.setText('无法为此结果准备串流预览。请在“人物”中检查片段、选择可用的动作结果，或应用动作校正。')
         self.update_stream()
 
     def stream_source_at_playhead(self, ident, name):
@@ -247,11 +246,11 @@ class StreamWorkspace:
     def stream_reference_problem(self, message):
         self.status.setText(message)
         self.log.append(message)
-        QMessageBox.warning(self, 'Export Live Link Reference Rig', message)
+        QMessageBox.warning(self, '导出 Live Link 参考骨架', message)
 
     def export_stream_reference(self):
         if self.busy:
-            self.stream_reference_problem('Wait for the current job to finish before exporting a reference rig.')
+            self.stream_reference_problem('请等待当前任务完成后再导出参考骨架。')
             return
         from pathlib import Path
         from uuid import uuid4
@@ -263,36 +262,36 @@ class StreamWorkspace:
             self.stream_people.setCurrentRow(0)
             item = self.stream_people.currentItem()
         if item is None:
-            self.stream_reference_problem('Select a person by clicking their name in the Stream list, then export the reference rig. Checking a box only enables streaming.')
+            self.stream_reference_problem('请在“串流”列表中单击人物名称以选中，再导出参考骨架。勾选复选框只会启用串流。')
             return
         ident = item.data(Qt.UserRole)
         row = next(((i, n) for i, n in self._stream_rows or () if i == ident), None)
         source = self.stream_source_at_playhead(*row) if row else None
         if source is None:
-            self.stream_reference_problem('No prepared motion for this person at the current frame. Select a ready take and seek inside its frame range. If correction is pending, apply it first.')
+            self.stream_reference_problem('此人物在当前帧没有已准备的动作。请选择已就绪的片段并定位到其帧范围内。如有待应用的校正，请先应用。')
             return
         try:
             # Small metadata only; FBX writing runs in a separate CPU worker.
             schema = rig_schema(source[2])
             subject = subject_name(self.stream_actor_id(ident), row[1])
             filename = subject + '_rig_' + schema['rig'][:8] + '.fbx'
-            path, _ = QFileDialog.getSaveFileName(self, 'Export Live Link Reference Rig',
-                                                 str(Path.home() / 'Documents' / filename), 'FBX files (*.fbx)')
+            path, _ = QFileDialog.getSaveFileName(self, '导出 Live Link 参考骨架',
+                                                 str(Path.home() / 'Documents' / filename), 'FBX 文件 (*.fbx)')
             if not path:
                 return
             if self.busy:
-                raise ValueError('Wait for the current job before exporting a reference rig.')
+                raise ValueError('请等待当前任务完成后再导出参考骨架。')
             current = self.stream_source_at_playhead(*row)
             if current is None or current[2].key != schema['rig']:
-                raise ValueError('The current reference rig changed. Select the take and export again.')
+                raise ValueError('当前参考骨架已更改。请选择片段并重新导出。')
             target = Path(path).resolve()
             if target.suffix.lower() != '.fbx':
                 target = target.with_suffix('.fbx')
                 if target.exists():
-                    raise ValueError('Choose the complete .fbx filename to confirm replacing an existing file.')
+                    raise ValueError('请选择完整的 .fbx 文件名以确认替换现有文件。')
             project_root = self.people_root or self.project
             if project_root and target.is_relative_to(Path(project_root).resolve()):
-                raise ValueError('Choose an export destination outside the source project folder.')
+                raise ValueError('请选择源项目文件夹之外的导出位置。')
             request = ROOT / 'cache/unreal_stream' / ('reference-' + uuid4().hex + '.json')
             request.parent.mkdir(parents=True, exist_ok=True)
             atomic_json(request, dict(target=str(target), schema=schema))
@@ -300,7 +299,7 @@ class StreamWorkspace:
             self._motion_export_targets = [str(target)]
             self.start_jobs([('stream_reference', ['--output', str(request)])])
         except (OSError, ValueError, KeyError) as error:
-            self.stream_reference_problem('Cannot export reference rig: ' + str(error))
+            self.stream_reference_problem('无法导出参考骨架：' + str(error))
 
     def stream_bake_plan(self, ident, actor, key):
         fps = float(self.info['fps'])
@@ -309,13 +308,13 @@ class StreamWorkspace:
 
         def segment(first, end, start, rate, frames, rig, transform):
             if rig is None or frames is None:
-                raise ValueError('Prepare the motion for all takes before baking.')
+                raise ValueError('烘焙前请为所有片段准备动作。')
             return first, end, start, rate, getattr(frames, 'path', frames), rig, transform
 
         if self.people_state:
             scene = self.scene_data
             if scene is None:
-                raise ValueError('Wait for the people scene to load.')
+                raise ValueError('请等待人物场景加载完成。')
             manifest = json.loads((self.people_root/'project.json').read_text(encoding='utf-8'))
             fps, origin, count = float(manifest['fps']), float(manifest['start']), int(manifest['frames'])
 
@@ -336,12 +335,12 @@ class StreamWorkspace:
         rigs = [span[5] for span in spans + ([preferred] if preferred else [])]
         active = next((rig for rig in rigs if rig.key == key), None)
         if active is None:
-            raise ValueError('The streaming skeleton changed. Wait for the updated rig.')
+            raise ValueError('串流骨架已更改。请等待骨架更新。')
         topology = [bone[:2] for bone in active.bones]
         if any([bone[:2] for bone in rig.bones] != topology for rig in rigs):
-            raise ValueError('The takes use different bone hierarchies.')
+            raise ValueError('这些片段使用了不同的骨骼层级。')
         if not 0 < count <= MAX_BAKE_FRAMES:
-            raise ValueError(f'Bake supports up to {MAX_BAKE_FRAMES:,} timeline frames.')
+            raise ValueError(f"烘焙最多支持 {MAX_BAKE_FRAMES:,} 个时间轴帧。")
         return actor, key, fps, origin, count, spans, [span[0] for span in spans], preferred
 
     def stream_actor_id(self, ident):
@@ -365,7 +364,7 @@ class StreamWorkspace:
                 continue
             try:
                 if ident is None or not self.info:
-                    raise ValueError('Check the person in RGB MoCap before baking.')
+                    raise ValueError('烘焙前请在 RGB MoCap 中勾选该人物。')
                 reply = self.stream_bake_plan(ident, actor, key)
                 self._stream_bake_actor = connection, actor
             except (OSError, ValueError, KeyError, TypeError) as error:
@@ -410,7 +409,7 @@ class StreamWorkspace:
             return None
         values = archive.values[slot, sample]
         if not np.isfinite(values).all():
-            raise ValueError('Face tracking contains non-finite coefficients.')
+            raise ValueError('面部追踪包含非有限值系数。')
         return dict(values=values.tolist(), sample=sample, source_frame=source,
                     tracked=bool(archive.valid[slot, source]))
 
@@ -453,7 +452,7 @@ class StreamWorkspace:
                      rig, frame, frames[frame], transform)
                     for ident, name, rig, frames, frame, transform in sources)
             except (OSError, ValueError, IndexError) as error:
-                self.log.append(f'Bone stream could not read motion: {error}')
+                self.log.append(f"骨骼串流无法读取动作：{error}")
                 actors = ()
             if unreal:
                 faces = {}
@@ -465,7 +464,7 @@ class StreamWorkspace:
                     except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
                         warning = str(error)
                         if warning != getattr(self, '_stream_face_warning', None):
-                            self.log.append('Face stream unavailable: ' + warning)
+                            self.log.append('面部串流不可用：' + warning)
                             self._stream_face_warning = warning
                 takes = {}
                 for ident, _, rig, frames, _, transform in sources:
@@ -513,9 +512,9 @@ class StreamWorkspace:
                     state = preview_states.get(ident)
                     item = QListWidgetItem(f'{name} · {state}' if state else name, self.stream_people)
                     item.setData(Qt.UserRole, ident)
-                    subject = 'Unreal subject: ' + subject_name(self.stream_actor_id(ident), name)
+                    subject = 'Unreal 主体：' + subject_name(self.stream_actor_id(ident), name)
                     if state and self.scene_data is not None:
-                        subject += '\nUse Prepare Stream Previews to build missing skeletons from saved motion.'
+                        subject += '\n使用“准备串流预览”从已保存的动作构建缺失的骨架。'
                     item.setToolTip(subject)
                     item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
                     item.setCheckState(Qt.Checked if ident in self._stream_checked else Qt.Unchecked)
@@ -529,13 +528,13 @@ class StreamWorkspace:
         self.stream_prepare_button.setVisible(can_prepare)
         self.stream_prepare_button.setEnabled(can_prepare and not busy and not self.contact_saving)
         self.stream_reference_button.setEnabled(not busy and any(
-            preview_states.get(ident) in (None, 'Some takes unavailable') for ident, _ in rows))
+            preview_states.get(ident) in (None, '部分片段不可用') for ident, _ in rows))
         if sender is None:
-            status = 'Select a target to stream.' if rows else 'Prepare motion to list people.'
+            status = '请选择串流目标。' if rows else '准备动作后将列出人物。'
         else:
             error = sender.error()
             if error:
-                target = 'Unreal Live Link' if isinstance(sender, UnrealStream) else 'Blender stream'
+                target = 'Unreal Live Link' if isinstance(sender, UnrealStream) else 'Blender 串流'
                 self.log.append(f'{target}: {error}')
                 if isinstance(sender, UnrealStream):
                     self._stream_port_error = str(error)
@@ -543,20 +542,20 @@ class StreamWorkspace:
             connected = sender.connected
             count = self.publish_stream_pose(sender, rows)
             if unreal and not sender.ready:
-                status = 'Starting Unreal Live Link sender…'
+                status = '正在启动 Unreal Live Link 发送器…'
             elif unreal and not connected:
-                status = 'Waiting for Unreal. Add Message Bus Source > RGB MoCap.'
+                status = '正在等待 Unreal。请添加 Message Bus Source > RGB MoCap。'
             elif not connected:
-                status = f'Waiting for Blender\n127.0.0.1:{sender.port}'
+                status = f"正在等待 Blender\n127.0.0.1:{sender.port}"
             elif not self._stream_checked:
-                status = 'Connected. Check people to stream.'
+                status = '已连接。请勾选要串流的人物。'
             else:
-                status = f'Connected · {count} people at this frame'
+                status = f"已连接 · 当前帧 {count} 个人物"
         if can_prepare:
-            status += '\nSome takes are unavailable for streaming. Use Prepare Stream Previews.'
+            status += '\n部分片段无法串流。请使用“准备串流预览”。'
         if (isinstance(sender, UnrealStream) and sender.ready and not sender.original_fps
                 and self.project is not None and getattr(self, '_original_rate', 0) and self._original_rate > 30):
-            status += '\nThis Live Link sender is limited to 30 fps. Run Setup_UnrealStream.cmd to upgrade it.'
+            status += '\n此 Live Link 发送器限制为 30 fps。运行 Setup_UnrealStream.cmd 进行升级。'
         status = self._stream_port_error or status
         if self.stream_status.text() != status:
             self.stream_status.setText(status)

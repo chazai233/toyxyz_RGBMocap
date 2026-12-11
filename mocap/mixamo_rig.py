@@ -421,7 +421,7 @@ def write_bvh(path,rig,root,local,fps):
         lines.append(pad+'}')
     visit(0,0)
     with warnings.catch_warnings():
-        warnings.filterwarnings('ignore',message='Gimbal lock detected')
+        warnings.filterwarnings('ignore',message='检测到万向节锁')
         angles=Rotation.from_matrix(local.reshape(-1,3,3)).as_euler('ZXY').reshape(-1,52,3)
     # A hinge beyond 90 degrees must not become Z=180 / X=70 / Y=180.
     # Those are equivalent keyframes, but interpolating the three channels

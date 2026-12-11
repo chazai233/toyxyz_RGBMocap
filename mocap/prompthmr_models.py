@@ -136,14 +136,9 @@ def required_keys(options):
 
 
 INSTRUCTIONS = {a["key"]: "Review the official PromptHMR non-commercial license. Download the exact file from the official source, then Import it into this row. Google Drive may require a manual browser download." for a in ASSETS}
-INSTRUCTIONS.update({key:'Optional: required only for Moving Camera (DroidCalib + Metric3D). Run Setup_PromptHMR.cmd and choose camera support. Download/Import the exact verified file. Fixed Camera does not require it.' for key in CAMERA_KEYS})
+INSTRUCTIONS.update({key:'可选：仅移动相机 (DroidCalib + Metric3D) 需要。请运行 Setup_PromptHMR.cmd 并选择相机支持。下载/导入经验证的确切文件。固定相机不需要。' for key in CAMERA_KEYS})
 INSTRUCTIONS[CAMCALIB_KEY] = (
-    '1. Try the original PromptHMR Google Drive link for the checkpoint.\n'
-    '2. If access fails, download spec-github-data.zip from the official SPEC archive link. '
-    'Open the ZIP and extract the checkpoint at the path shown below.\n'
-    '3. Click Import in this row and select the .ckpt file.\n'
-    'Required for the SPEC camera choices. GeoCalib camera choices use Scene Gravity / GeoCalib.\n'
-    'Review the PromptHMR and SPEC license terms before using the checkpoint.'
+    '1. 先尝试 PromptHMR 原始的检查点 Google Drive 链接。\n2. 如果无法访问，请从官方 SPEC 压缩包链接下载 spec-github-data.zip。打开 ZIP，并解压出下方所示路径中的检查点。\n3. 在此行点击“导入”并选择该 .ckpt 文件。\nSPEC 相机选项需要此文件。GeoCalib 相机选项使用“场景重力 / GeoCalib”。\n使用该检查点前请查看 PromptHMR 和 SPEC 的许可条款。'
 )
 
 
@@ -160,7 +155,7 @@ def receive_camcalib_from_spec(model, part, progress):
 
     if progress:
         progress('progress', current=0, total=0,
-                 message='PromptHMR download failed. Trying the official SPEC ZIP.')
+                 message='PromptHMR 下载失败。正在尝试官方 SPEC ZIP。')
     archive = download(HOME / 'cache/prompthmr-downloads', 'spec-github-data', SPEC_ARCHIVE,
                        filename=SPEC_ARCHIVE_NAME, allowed_hosts={'drive.usercontent.google.com'})
     with ZipFile(archive) as data, TemporaryDirectory(dir=part.parent) as folder:

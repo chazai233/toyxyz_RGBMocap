@@ -65,7 +65,7 @@ def evaluate(engine, parameters, project, torch, np):
             pose[first:stop] = world
             mesh[first:stop] = vertices
             lowest[first:stop] = vertices[:, :, 1].min(axis=1)
-            emit('progress', current=stop, total=n, message='Evaluating native SOMA bones and surface')
+            emit('progress', current=stop, total=n, message='正在计算原生 SOMA 骨骼和表面')
         # GEM-X places the first pelvis at the origin. Use a single estimated
         # floor offset for the entire clip, preserving all relative motion.
         vertical_offset = -float(np.percentile(lowest, 5))
@@ -128,9 +128,9 @@ def reconstruct(request, cfg):
     if (job.get('version') != 1 or not math.isfinite(start) or not math.isfinite(end)
             or not math.isfinite(offset) or not 0 <= local_start < end-offset <= source['duration'] + .002 or not 4 <= length <= 1800
             or end-start > 60.001):
-        raise ValueError('Select 4–1,800 frames at 30 fps, up to 60 seconds, within the video.')
+        raise ValueError('请在视频范围内选择 30 fps 下 4–1,800 帧（最长 60 秒）。')
     if missing('gemx_assets'):
-        raise ValueError('Prepare the required GEM-X files in Model Manager.')
+        raise ValueError('请在模型管理器中准备所需的 GEM-X 文件。')
     model_keys = ('gemx_pose', 'gemx_observations', 'gemx_motion', 'gemx_stats', 'gemx_detector',
                   'gemx_soma_neutral', 'gemx_soma_rig', 'gemx_soma_transforms', 'gemx_soma_correctives')
     models = {key: BY_KEY[key].path.resolve() for key in model_keys}
@@ -150,7 +150,7 @@ def reconstruct(request, cfg):
     finished = False
     try:
         clip = project / 'input.mp4'
-        emit('progress', current=0, total=0, message='Preparing 30 fps GEM-X working video')
+        emit('progress', current=0, total=0, message='正在准备 30 fps 的 GEM-X 工作视频')
         # The timeline starts at the first video frame. FFmpeg seeks from the container start,
         # which can precede the video when another track begins earlier.
         seek = local_start + seek_offset
@@ -170,7 +170,7 @@ def reconstruct(request, cfg):
         if abs(media['fps'] - FPS) > .001 or not max(4, length - 1) <= frames <= length:
             raise ValueError(f'Could not prepare the 30 fps trim: expected {length} frames, got {frames} at {media["fps"]:.3f} fps.')
         if frames < length:
-            emit('info', message=f'GEM-X working video has {frames} frames after 30 fps conversion (trim estimate: {length}).')
+            emit('info', message=f"30 fps 转换后 GEM-X 工作视频有 {frames} 帧（裁剪估计：{length}）。")
             length = frames
         cache = HOME / 'cache/gemx/warp'
         cache.mkdir(parents=True, exist_ok=True)
@@ -183,7 +183,7 @@ def reconstruct(request, cfg):
         from gem.motion.geometry import MotionGeometry
 
         if torch.__version__ != cfg['torch'] or not torch.cuda.is_available():
-            raise RuntimeError('The verified GEM-X CUDA runtime is unavailable. Run Setup_GEMX.cmd.')
+            raise RuntimeError('经验证的 GEM-X CUDA 运行环境不可用。请运行 Setup_GEMX.cmd。')
         torch.set_num_threads(threads)
         free, total = torch.cuda.mem_get_info()
         torch.cuda.set_per_process_memory_fraction(gpu_memory_fraction(free, total))
@@ -200,10 +200,10 @@ def reconstruct(request, cfg):
         def infer(batch):
             for section in ('pose', 'observations'):
                 config[section]['batch_size'] = batch
-            emit('info', message=f'GEM-X · fixed camera · image batch {batch} · {length} frames')
+            emit('info', message=f"GEM-X · 固定相机 · 图像批大小 {batch} · {length} 帧")
             with VideoFrames(clip) as frames:
                 sequence, tracks, _ = build_body_conditions(frames, config, device='cuda', progress=progress)
-            progress('Predicting native temporal SOMA motion')
+            progress('正在预测原生时间 SOMA 动作')
             predictor = load_predictor(config['motion']['checkpoint'], config['motion'],
                                        stats_path=config['motion']['stats'], device='cuda')
             result = run_motion(predictor, sequence, device='cuda')
@@ -211,7 +211,7 @@ def reconstruct(request, cfg):
             return parameters, tracks.boxes_xyxy, tracks.observed_primary
 
         batch = 1 if effective_mode() == 'low_memory' or free < 5*1024**3 else 4
-        parameters, face_boxes, observed = retry_cuda(infer, batch, lambda value: progress(f'Retrying GEM-X with image batch {value}'))
+        parameters, face_boxes, observed = retry_cuda(infer, batch, lambda value: progress(f"以图像批大小 {value} 重试 GEM-X"))
         if face_boxes.shape == (length,4) and observed.shape == (length,):
             np.savez_compressed(project/'gemx_face_boxes.npz',boxes=face_boxes,observed=observed)
         shapes = {'global_orient': 3, 'body_pose': 228, 'transl': 3,
@@ -239,7 +239,7 @@ def reconstruct(request, cfg):
                     shutil.copyfile(models[key], destination)
             engine = MotionGeometry(str(assets), device='cuda', chunk_size=16)
             if options['smoothing'] != 'off':
-                progress('Smoothing GEM-X body motion')
+                progress('正在平滑 GEM-X 身体动作')
                 parameters = smooth(engine, parameters, options['smoothing'], torch)
             vertical_offset = evaluate(engine, parameters, project, torch, np)
         np.savez(project / PARAMETERS, **{key: value.numpy() for key, value in parameters.items()})
@@ -276,7 +276,7 @@ def reconstruct(request, cfg):
                 state['pipeline']['result'] = result
                 atomic_json(project / 'project.json', state)
             except (OSError, ValueError, RuntimeError) as error:
-                emit('info', message=f'GEM-X Motion Correction failed. Original motion was kept. {error}')
+                emit('info', message=f"GEM-X 动作校正失败。已保留原始动作。{error}")
         emit('gemx_ready', project=str(project), root=str(root), result=result)
         emit('complete', stage='gemx_reconstruct', elapsed=time.monotonic()-started, output=str(project),
              peak_allocated_bytes=torch.cuda.max_memory_allocated())

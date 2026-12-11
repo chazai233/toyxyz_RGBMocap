@@ -43,7 +43,7 @@ class Bundle:
     def __init__(self,target,request):
         self.target=Path(target).resolve();self.folder=self.target.parent;self.request=Path(request)
         if self.target.suffix.lower()!='.blend' or self.folder.exists() or not self.folder.parent.is_dir():
-            raise ValueError('Choose a new Blender bundle folder in an existing directory')
+            raise ValueError('请在已存在的目录中选择一个新的 Blender 包文件夹')
         self.work=partial(self.folder,self.request);self.work.mkdir()
         try:(self.work/'.rgbmocap-owner').write_text(self.request.stem,encoding='utf-8')
         except Exception:self.work.rmdir();raise
@@ -63,7 +63,7 @@ def copy_video(source,target,emit,stage):
             if not chunk:break
             out.write(chunk);done+=len(chunk);now=time.monotonic()
             if now-last>.2 or done==size:
-                emit('progress',stage=stage,current=done,total=size,message='Copying synchronized video');last=now
+                emit('progress',stage=stage,current=done,total=size,message='正在复制同步视频');last=now
 
 
 def build(work,script,emit,stage):
@@ -87,7 +87,7 @@ def build(work,script,emit,stage):
                         if line.startswith(b'@@BLEND@@'):
                             event=json.loads(line[len(b'@@BLEND@@'):]);emit('progress',stage=stage,**event);last=time.monotonic()
                 if not done and time.monotonic()-last>2:
-                    emit('progress',stage=stage,current=0,total=0,message='Building Blender project');last=time.monotonic()
+                    emit('progress',stage=stage,current=0,total=0,message='正在构建 Blender 项目');last=time.monotonic()
                 if done:break
         if p.returncode:
             with logpath.open('rb') as log:log.seek(max(0,logpath.stat().st_size-3000));detail=log.read().decode('utf-8',errors='replace')

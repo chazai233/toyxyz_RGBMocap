@@ -38,21 +38,21 @@ def request_for(args, video):
 
     model = args.model
     if args.find_person or args.person or args.tracker != 'default' or any((args.sam31_prompt, args.sam31_time is not None, args.sam31_point)):
-        raise ValueError(f'{model} handles its own actor selection. Use --people where supported.')
+        raise ValueError(f"{model} 自行处理演员选择。请在支持的地方使用 --people。")
     if args.smoothing is not None or any(getattr(args, name) is not None for name in
             ('camera_interval', 'fast_sam', 'hamer', 'htd', 'footmr', 'handflow')):
-        raise ValueError(f'The selected reconstruction options do not apply to {model}.')
+        raise ValueError(f"所选重建选项不适用于 {model}。")
     if model != 'mamma' and (args.camera_video or args.calibration or args.height is not None
                             or args.active_camera is not None):
-        raise ValueError('Camera videos, calibration, reference height and active camera are MAMMA options.')
+        raise ValueError('相机视频、标定、参考身高和活动相机是 MAMMA 的选项。')
     if model != 'mamma' and args.vggt_opt is not None:
-        raise ValueError('--vggt-opt applies to FlowHMR and MAMMA.')
+        raise ValueError('--vggt-opt 适用于 FlowHMR 和 MAMMA。')
     if model != 'prompthmr' and args.interaction is not None:
-        raise ValueError('--interaction applies to PromptHMR.')
+        raise ValueError('--interaction 适用于 PromptHMR。')
     if model == 'gemx' and (args.people is not None or args.camera not in (None, 'static')):
-        raise ValueError('GEM-X uses a single actor and fixed camera.')
+        raise ValueError('GEM-X 使用单个演员和固定相机。')
     if model != 'gemx' and getattr(args, 'gemx_smoothing', None) is not None:
-        raise ValueError('--gemx-smoothing applies to GEM-X.')
+        raise ValueError('--gemx-smoothing 适用于 GEM-X。')
 
     state = {}
     previous = {}
@@ -61,10 +61,10 @@ def request_for(args, video):
         from .vggt_camera_opt import enabled as vggt_opt_enabled
         from .local_choices import saved
         if args.camera is not None:
-            raise ValueError('MAMMA uses fixed cameras. Supply --calibration for manual calibration.')
+            raise ValueError('MAMMA 使用固定相机。如需手动标定请提供 --calibration。')
         paths = video_paths([video, *args.camera_video])
         if len(paths) < 2:
-            raise ValueError('MAMMA requires at least two synchronized camera videos.')
+            raise ValueError('MAMMA 至少需要两个同步的相机视频。')
         entries = [dict(id=p.stem, path=str(p), metadata=probe(p,include_seek_offset=True)) for p in paths]
         root = project_directory(args.project) if args.project is not None else camera_root(entries)
         if (root / 'project.json').is_file():
@@ -72,12 +72,12 @@ def request_for(args, video):
             previous = workspace.read(root)
             previous_entries = resolved_entries(root, previous.get('mamma_inputs', []))
             if [(e['id'], Path(e['path']).resolve()) for e in previous_entries] != [(e['id'], Path(e['path']).resolve()) for e in entries]:
-                raise ValueError('Camera inputs differ from the saved workspace. Choose a new project folder.')
+                raise ValueError('相机输入与已保存的工作区不同。请选择新的项目文件夹。')
             active = workspace.model_project(root, model, previous)
             if (active / 'project.json').is_file():
                 state = manifest(active)
         elif root.exists() and (not root.is_dir() or any(root.iterdir())):
-            raise ValueError('Choose an empty MAMMA workspace.')
+            raise ValueError('请选择一个空的 MAMMA 工作区。')
         prior = state.get('mamma_options', {})
         defaults = saved('default_settings') or {}
         opted = args.vggt_opt if args.vggt_opt is not None else vggt_opt_enabled(
@@ -89,7 +89,7 @@ def request_for(args, video):
         height = args.height if args.height is not None else prior.get('height_m', 1.7)
         camera = args.active_camera if args.active_camera is not None else previous.get('mamma_active_camera', 0)+1
         if not 0 <= count <= 8 or not math.isfinite(height) or not .5 <= height <= 2.5 or not 1 <= camera <= len(entries):
-            raise ValueError('MAMMA expects 0–8 people, 0.5–2.5 m height and a valid 1-based camera number.')
+            raise ValueError('MAMMA 要求 0–8 人、身高 0.5–2.5 米以及有效的相机编号（从 1 开始）。')
         options = dict(camera_mode='manual' if calibration else 'vggt', calibration=calibration,
                        people=count, height_m=height, vggt_opt=opted)
         source = dict(inputs=entries, active_camera=camera-1, options=options)
@@ -100,7 +100,7 @@ def request_for(args, video):
         root, state, offset = requested_workspace(args.project if args.project is not None else single_root(video, info),
                                                   video, model)
         if offset:
-            raise ValueError('Use the original full video for this reconstruction model.')
+            raise ValueError('此重建模型请使用完整的原始视频。')
         state = state or {}
         source = {'video': str(video)}
         duration = float(info['duration'])
@@ -131,7 +131,7 @@ def request_for(args, video):
     last = duration if args.end is None else args.end
     if (not math.isfinite(first) or not math.isfinite(last) or not 0 <= first < last <= duration + 1e-6
             or not 4 <= round((last - first) * 30) <= 1800):
-        raise ValueError('Choose 4–1800 frames at 30 fps within the common video range.')
+        raise ValueError('请在共同视频范围内选择 30 fps 下 4–1800 帧。')
     last = min(duration, last)
     selected = state.get('pipeline', {}).get('result', 'corrected_initial')
     enabled = args.correction if args.correction is not None else selected.startswith('corrected_')
@@ -193,7 +193,7 @@ def reconstruct(args, video, report):
         return {**plan, 'dry_run': True, 'missing_models': missing,
                 'range_seconds': [request['start'], request['end']]}
     if missing:
-        raise ValueError('Prepare these models in Model Manager: ' + ', '.join(missing))
+        raise ValueError('请在模型管理器中准备以下模型：' + ', '.join(missing))
     verify_runtime(model, request)
     path, jobs = write_jobs(model, request)
     try:

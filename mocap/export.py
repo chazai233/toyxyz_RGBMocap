@@ -42,7 +42,7 @@ def write_bvh(path: Path, rest_joints: np.ndarray, root_positions: np.ndarray, l
 
     visit(0, 0)
     with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", message="Gimbal lock detected")
+        warnings.filterwarnings("ignore", message='检测到万向节锁')
         angles = Rotation.from_rotvec(local_rotvec.reshape(-1, 3)).as_euler("ZXY").reshape(-1, 22, 3)
     angles = np.rad2deg(np.unwrap(angles, axis=0))
     lines.extend(["MOTION", f"Frames: {len(local_rotvec)}", f"Frame Time: {1/fps:.10f}"])
@@ -103,7 +103,7 @@ def export_project(project: Path, result="auto"):
     from .mixamo_data import prepare as prepare_target
     prepare_target(project,result,body=body)
     if file_stat(registered_body)!=model_stamp or not all(result_is_current(project,name) for name,_ in motions):
-        raise ValueError('Motion inputs changed during export. Run export again.')
+        raise ValueError('导出期间动作输入发生了变化。请重新导出。')
     for name,_ in motions:commit_artifacts(project,name,source_stamps[name],fps,alignment)
     state=json.loads((project/'project.json').read_text(encoding='utf-8')) if (project/'project.json').exists() else {}
     import shutil

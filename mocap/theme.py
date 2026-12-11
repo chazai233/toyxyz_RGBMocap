@@ -101,7 +101,7 @@ QComboBox QAbstractItemView,QTextEdit,QTableWidget { selection-color:#ffffff; }
 DEFAULT_THEME = 'dark'
 DEFAULT_SCALE = 100
 UI_SCALES = (75, 90, 100, 110, 125, 150, 175, 200)
-THEMES = (('Dark', 'dark'), ('Light', 'light'))
+THEMES = (('深色', 'dark'), ('浅色', 'light'))
 
 
 def load_appearance():
@@ -160,22 +160,22 @@ def set_appearance_style(widget, style):
 class AppearanceDialog(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
-        self.setWindowTitle('Settings')
+        self.setWindowTitle('设置')
         self.theme = QComboBox()
         for label, value in THEMES:
             self.theme.addItem(label, value)
         self.scale = QComboBox()
         for value in UI_SCALES:
             self.scale.addItem(f'{value}%', value)
-        self.scale.setToolTip('Scales text, buttons and panels relative to the display scale.')
+        self.scale.setToolTip('相对于显示缩放调整文字、按钮和面板的大小。')
 
         form = QFormLayout()
-        form.addRow('Theme', self.theme)
-        form.addRow('UI Scale', self.scale)
+        form.addRow('主题', self.theme)
+        form.addRow('界面缩放', self.scale)
         layout = QVBoxLayout(self)
         layout.addLayout(form)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        self.default_button = buttons.addButton('Default', QDialogButtonBox.ButtonRole.ResetRole)
+        self.default_button = buttons.addButton('默认', QDialogButtonBox.ButtonRole.ResetRole)
         self.default_button.clicked.connect(lambda: self.set_choices(DEFAULT_THEME, DEFAULT_SCALE))
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
@@ -195,9 +195,22 @@ class AppearanceDialog(QDialog):
             try:
                 update({'ui_theme': values[0], 'ui_scale': values[1]})
             except (OSError, ValueError) as error:
-                QMessageBox.warning(self, 'Settings', f'Could not save settings.\n{error}')
+                QMessageBox.warning(self, '设置', f"无法保存设置。\n{error}")
                 return
         super().accept()
+
+
+def install_qt_translations(app):
+    """Load Qt's own Simplified Chinese strings for standard buttons and dialogs when available."""
+    from PySide6.QtCore import QLibraryInfo, QTranslator
+    directory = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
+    translators = []
+    for name in ("qtbase_zh_CN", "qt_zh_CN"):
+        translator = QTranslator(app)
+        if translator.load(name, directory):
+            app.installTranslator(translator)
+            translators.append(translator)
+    app.setProperty('qtTranslatorCount', len(translators))
 
 
 def configure_application(app, theme=DEFAULT_THEME, scale=DEFAULT_SCALE):
@@ -206,7 +219,14 @@ def configure_application(app, theme=DEFAULT_THEME, scale=DEFAULT_SCALE):
     # Bundled OFL font also works in the offscreen renderer without system fonts.
     font_id = QFontDatabase.addApplicationFont(str(ROOT / "assets/fonts/NotoSansKR.ttf"))
     family = QFontDatabase.applicationFontFamilies(font_id) if font_id >= 0 else []
-    app.setFont(QFont(family[0] if family else "Segoe UI", 9))
+    # Chinese UI: prefer an installed Simplified Chinese font; keep the bundled font as fallback.
+    installed = set(QFontDatabase.families())
+    families = [name for name in ("Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC")
+                if name in installed] + family + ["Segoe UI"]
+    font = QFont(families[0], 9)
+    font.setFamilies(families)
+    app.setFont(font)
+    install_qt_translations(app)
     apply_appearance(app, theme, scale)
 
 

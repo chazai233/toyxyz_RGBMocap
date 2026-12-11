@@ -40,7 +40,7 @@ def request(path):
     if not all(math.isfinite(float(job[k])) for k in ('start','end')) or not 0<=job['start']<job['end']:
         raise ValueError('Invalid PromptHMR trim range.')
     source=Path(job['video']).resolve()
-    if not source.is_file() or source.suffix.lower() not in ('.mp4','.mov','.avi','.mkv','.webm','.m4v'):raise ValueError('Open a supported video file first.')
+    if not source.is_file() or source.suffix.lower() not in ('.mp4','.mov','.avi','.mkv','.webm','.m4v'):raise ValueError('请先打开受支持的视频文件。')
     job['root']=Path(job['root']).resolve();job['video']=str(source);job['options']=options(job.get('options',{}))
     from .correction_settings import correction_options
     correction_options(job['correction'])
@@ -87,7 +87,7 @@ def prepare(path,job):
     cfg=configuration()
     keys = required_keys(job['options'])
     absent = [BY_KEY[key].name for key in keys if not ready(BY_KEY[key])]
-    if absent:raise ValueError('Prepare these models in Model Manager: '+', '.join(absent))
+    if absent:raise ValueError('请在模型管理器中准备以下模型：'+', '.join(absent))
     source=Path(job['video'])
     info=probe(source)
     offset=float(read(job['root']).get('time_offset',0)) if (job['root']/'project.json').is_file() else 0.
@@ -103,7 +103,7 @@ def prepare(path,job):
     else:
         n=round((job['end']-job['start'])*30)
         if not 0<=local_start<local_end<=info['duration']+1e-3 or not 4<=n<=1800:
-            raise ValueError('Use a trim of 4–1,800 frames (at 30 fps) within the source video. No frames were dropped.')
+            raise ValueError('请在源视频范围内使用 4–1,800 帧（30 fps）的裁剪。未丢弃任何帧。')
     interpolation = recipe(job.get('interpolation') == RECIPE, info['fps']) if not native else ''
     job['interpolation'] = interpolation
     identity=dict(version=1,input=dict(path=job['video'],stat=file_stat(job['video'])),start=job['start'],frames=n,
@@ -151,10 +151,10 @@ def prepare(path,job):
                pose_key=pose_key,pose_cached=not cached and reuse_pose(work,pose_key))
     atomic_json(path,{**job,'root':str(job['root'])})
     if cached:
-        emit('progress',current=1,total=1,message='Reusing verified PromptHMR inference.');return
+        emit('progress',current=1,total=1,message='正在复用已验证的 PromptHMR 推理。');return
     atomic_json(work/'pending.json',identity)
     if job['pose_cached']:
-        emit('progress',current=1,total=1,message='Reusing verified PromptHMR tracking, pose and camera.')
+        emit('progress',current=1,total=1,message='正在复用已验证的 PromptHMR 追踪、姿态和相机。')
         return
     vf=trim_video_filter(local_start,local_end,'fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2')
     if native:
@@ -216,7 +216,7 @@ def inference(stage,job,engine):
         link_assets(engine)
     torch.set_num_threads(4);torch.manual_seed(0)
     free,total=torch.cuda.mem_get_info();torch.cuda.set_per_process_memory_fraction(gpu_memory_fraction(free,total))
-    announce(stage,requested_mode(),'PromptHMR keeps the validated one-image batch and full temporal context in both modes. Additional block offloading is not implemented; Resource Safety controls the RAM/VRAM stop limits.',emit)
+    announce(stage,requested_mode(),'PromptHMR 在两种模式下都保持经验证的单图像批次和完整时间上下文。未实现额外的块卸载；“资源安全”控制内存/显存的停止上限。',emit)
     os.chdir(engine);sys.path.insert(0,str(engine))
     from .prompthmr_cache import configure_downloads
     configure_downloads(work)
@@ -238,12 +238,12 @@ def inference(stage,job,engine):
     with tqdm_events(emit):
         if stage=='prompthmr_track':
             pipe.run_detect_track()
-            if not pipe.results['people']:raise ValueError('No people were found. Use a trim with the intended people visible near the beginning.')
+            if not pipe.results['people']:raise ValueError('未找到人物。请使用目标人物在开头附近可见的裁剪范围。')
             save_result(pipe.results,work/'tracking.pkl')
         elif stage=='prompthmr_pose':
             if not use_geocalib:
                 from pipeline.spec import run_cam_calib
-                emit('progress',current=0,total=0,message='Estimate camera intrinsics and gravity')
+                emit('progress',current=0,total=0,message='估计相机内参和重力')
                 pipe.results['spec_calib']=run_cam_calib(pipe.images,out_folder=str(work/'spec'),save_res=True,stride=max(1,len(pipe.images)//30),method='spec',first_frame_idx=0)
             if job['options'].get('camera')=='moving':
                 from .prompthmr_camera import estimate
@@ -255,7 +255,7 @@ def inference(stage,job,engine):
             def item(dataset,index):
                 batch=original(dataset,index);batch['interaction']=job['options']['interaction'];return batch
             PromptHMRVideoDataset.__getitem__=item
-            emit('progress',current=0,total=0,message='PromptHMR image and full-context video motion')
+            emit('progress',current=0,total=0,message='PromptHMR 图像与完整上下文视频动作')
             try:pipe.hps_estimation()
             finally:PromptHMRVideoDataset.__getitem__=original
             save_result(numpyify(pipe.results),work/'camera-motion.pkl')
@@ -269,7 +269,7 @@ def inference(stage,job,engine):
                 infer(pipe,work,emit)
             use_fastcam=job['options'].get('fastcam',False)
             label='FastCam' if use_fastcam else 'native'
-            emit('progress',current=0,total=0,message=f'Shared world placement and {label} post-optimization')
+            emit('progress',current=0,total=0,message=f"共享世界放置与 {label} 后优化")
             pipe.world_hps_estimation();pipe.results=numpyify(pipe.results);save_result(pipe.results,work/'world-before-postopt.pkl')
             if use_fastcam:
                 from .prompthmr_fastcam import optimize
@@ -303,9 +303,9 @@ def _run(argv=None,engine=None):
             if not verified_pose(work_for(job),job['pose_key']):
                 raise ValueError('Cached PromptHMR pose changed during processing. Previous motion was preserved.')
             if args.stage=='prompthmr_world':inference(args.stage,job,engine)
-            else:emit('progress',current=1,total=1,message='Verified shared PromptHMR pose cache')
+            else:emit('progress',current=1,total=1,message='已验证的共享 PromptHMR 姿态缓存')
         elif not job.get('cached'):inference(args.stage,job,engine)
-        else:emit('progress',current=1,total=1,message='Verified PromptHMR inference cache')
+        else:emit('progress',current=1,total=1,message='已验证的 PromptHMR 推理缓存')
     emit('complete',stage=args.stage,cached=job.get('cached',False),elapsed=time.monotonic()-started)
     return 0
 

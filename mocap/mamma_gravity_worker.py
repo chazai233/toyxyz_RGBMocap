@@ -16,7 +16,7 @@ def main():
     job=json.loads(path.read_text('utf8'));digest=sha256(path)
     from .mamma_gravity import support_identity,estimate
     if job.get('version')!=1 or job['support']!=support_identity():
-        raise ValueError('Camera alignment support changed. Close RGB MoCap and run install.cmd.')
+        raise ValueError('相机对齐支持已更改。请关闭 RGB MoCap 并运行 install.cmd。')
     cameras=job['cameras'];frames=job['frames'];names=[c['id'] for c in cameras]
     if len(cameras)<2 or len(set(names))!=len(names) or not 1<=len(frames)<=3 or len(set(frames))!=len(frames):
         raise ValueError('Invalid camera/gravity samples.')
@@ -36,10 +36,10 @@ def main():
     from .compute_policy import gpu_memory_fraction
     from .image_io import read_image
     weight=BY_KEY['pear_geocalib'];stamp=file_stat(weight.path)
-    if sha256(weight.path)!=weight.expected_sha256:raise ValueError('Prepare Scene Gravity / GeoCalib in Model Manager.')
+    if sha256(weight.path)!=weight.expected_sha256:raise ValueError('请在模型管理器中准备“场景重力 / GeoCalib”。')
     torch.set_num_threads(4);cv2.setNumThreads(1);free,total=torch.cuda.mem_get_info()
     torch.cuda.set_per_process_memory_fraction(gpu_memory_fraction(free,total));torch.cuda.reset_peak_memory_stats()
-    emit('progress',current=0,total=0,message='MAMMA: loading GeoCalib background gravity')
+    emit('progress',current=0,total=0,message='MAMMA：加载 GeoCalib 背景重力')
     start=time.perf_counter();model=GeoCalib(str(weight.path)).cuda().eval();active=None
     def exclude_actor(module,args,out):
         for key in ('up_confidence','latitude_confidence'):
@@ -69,7 +69,7 @@ def main():
                     up=result['gravity'].vec3d[0].cpu().numpy();world=np.asarray(c['rotation']).T@up
                     uncertainty={key:float(value.detach().reshape(-1)[0].cpu()) for key,value in result.items() if 'uncertainty' in key}
                     observations.append(dict(camera=c['id'],frame=frame,up_saved_world=world.tolist(),up_camera=up.tolist(),uncertainty_radians=uncertainty,background_fraction=float(mask.mean())))
-                    done+=1;emit('progress',current=done,total=len(frames)*len(cameras),message=f'MAMMA: GeoCalib background gravity {done}/{len(frames)*len(cameras)}')
+                    done+=1;emit('progress',current=done,total=len(frames)*len(cameras),message=f"MAMMA：GeoCalib 背景重力 {done}/{len(frames)*len(cameras)}")
         try:consensus=estimate(observations,names)
         except ValueError as error:raise ValueError('Cannot determine reliable background gravity. Import manual camera calibration or use clearer background views. '+str(error)) from error
         if sha256(path)!=digest or stamp!=file_stat(weight.path) or support_identity()!=job['support']:

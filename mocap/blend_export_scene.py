@@ -10,6 +10,19 @@ WORLD = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 CV = Matrix.Diagonal((1, -1, -1, 1))
 
 
+def action_fcurves(owner):
+    """F-curves of owner's active action on Blender 4.5 and 5.x (layered actions)."""
+    anim = owner.animation_data
+    action = anim.action if anim else None
+    if action is None:
+        return []
+    if hasattr(action, 'fcurves'):  # Blender < 5.0 legacy API
+        return list(action.fcurves)
+    from bpy_extras import anim_utils
+    bag = anim_utils.action_get_channelbag_for_slot(action, anim.action_slot)
+    return list(bag.fcurves) if bag else []
+
+
 def progress(current, total, message):
     print('@@BLEND@@' + json.dumps(dict(current=current, total=total, message=message)), flush=True)
 
@@ -28,8 +41,7 @@ def import_rig(folder, scene, take, combined, fps_base):
         return rig
 
     first, end = take['first'], take['first'] + take['frames'] + int(take['prepend_tpose'])
-    action = rig.animation_data.action
-    for curve in action.fcurves:
+    for curve in action_fcurves(rig):
         for key in curve.keyframe_points:
             key.co.x = first + key.co.x / fps_base
             key.handle_left.x = first + key.handle_left.x / fps_base
@@ -42,7 +54,7 @@ def import_rig(folder, scene, take, combined, fps_base):
         for prop in ('hide_viewport', 'hide_render'):
             setattr(rig, prop, hidden)
             rig.keyframe_insert(data_path=prop, frame=frame)
-    for curve in action.fcurves:
+    for curve in action_fcurves(rig):
         if curve.data_path in ('hide_viewport', 'hide_render'):
             for key in curve.keyframe_points:
                 key.interpolation = 'CONSTANT'
@@ -80,7 +92,7 @@ def add_camera(folder, scene, take, name, combined):
                         obj.keyframe_insert(data_path=prop, frame=take['first'])
         finally:
             track._mmap.close()
-        for curve in obj.animation_data.action.fcurves:
+        for curve in action_fcurves(obj):
             for key in curve.keyframe_points:
                 key.interpolation = 'LINEAR'
 
@@ -112,8 +124,10 @@ def add_camera(folder, scene, take, name, combined):
         for frame, visible in ((-1, False), (start, True), (start + frames, False)):
             camera.show_background_images = visible
             camera.keyframe_insert(data_path='show_background_images', frame=frame)
-        for key in camera.animation_data.action.fcurves[0].keyframe_points:
-            key.interpolation = 'CONSTANT'
+        for curve in action_fcurves(camera):
+            if curve.data_path == 'show_background_images':
+                for key in curve.keyframe_points:
+                    key.interpolation = 'CONSTANT'
     return obj
 
 

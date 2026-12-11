@@ -9,18 +9,18 @@ import numpy as np
 def video_paths(paths):
     paths = [Path(p).resolve() for p in paths]
     if not paths:
-        raise ValueError('Choose at least one video.')
+        raise ValueError('请至少选择一个视频。')
     if len({str(p).casefold() for p in paths}) != len(paths):
         raise ValueError('The same video was selected more than once.')
     names = [p.stem for p in paths]
     if len({n.casefold() for n in names}) != len(names):
-        raise ValueError('Use different video filenames so each camera has a unique name.')
+        raise ValueError('请使用不同的视频文件名，使每台相机的名称唯一。')
     return paths
 
 
 def common_media(entries, fps=30.):
     if not entries:
-        raise ValueError('Open the camera videos first.')
+        raise ValueError('请先打开相机视频。')
     for e in entries:
         m = e['metadata']
         if any(not math.isfinite(float(m[k])) or float(m[k]) <= 0
@@ -57,7 +57,7 @@ def read_calibration(path):
         import yaml
         data = yaml.safe_load(raw.decode('utf-8-sig'))
     else:
-        raise ValueError('Choose a JSON or YAML camera calibration file.')
+        raise ValueError('请选择 JSON 或 YAML 相机标定文件。')
     if not isinstance(data, dict):
         raise ValueError('Camera calibration must contain named cameras.')
     if data.get('units', 'metres') not in {'m', 'meter', 'meters', 'metre', 'metres'}:

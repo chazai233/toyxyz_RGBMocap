@@ -144,7 +144,7 @@ def run(request,emit=lambda *args,**kwargs:None):
     data=json.loads(request.read_text(encoding='utf-8'))
     target=Path(data['target'])
     if target.suffix.lower()!='.fbx' or not target.parent.is_dir():
-        raise ValueError('Choose an FBX file in an existing folder.')
+        raise ValueError('请在已存在的文件夹中选择一个 FBX 文件。')
     temp=partial(target,request)
     temp.mkdir()
     marker=temp/'.rgbmocap-owner'

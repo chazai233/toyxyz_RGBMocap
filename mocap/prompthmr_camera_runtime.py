@@ -24,15 +24,15 @@ def inventory(folder):
 def configuration(root=ROOT,verify=False):
     from .prompthmr_runtime import configuration as base_configuration
     base=base_configuration(root);path=Path(root)/'.setup/prompthmr-camera-runtime.json'
-    if not path.is_file():raise RuntimeError('Moving-camera support is not installed. Close the app, run Setup_PromptHMR.cmd and choose camera support. Fixed Camera remains available.')
+    if not path.is_file():raise RuntimeError('未安装移动相机支持。请关闭程序，运行 Setup_PromptHMR.cmd 并选择相机支持。固定相机仍然可用。')
     if path.stat().st_size>1024**2:raise ValueError('Invalid PromptHMR camera runtime configuration.')
     cfg=json.loads(path.read_text(encoding='utf8'))
     if (cfg.get('version')!=1 or cfg.get('support_id')!=identity(root) or cfg.get('base_id')!=base['managed_id']
             or cfg.get('compute_capability')!=base['compute_capability']):
-        raise RuntimeError('PromptHMR camera support needs verification. Run Setup_PromptHMR.cmd and choose camera support.')
+        raise RuntimeError('PromptHMR 相机支持需要验证。请运行 Setup_PromptHMR.cmd 并选择相机支持。')
     folder=Path(cfg['folder']).resolve()
     if not folder.is_relative_to((Path(root)/'runtime_prompthmr').resolve()) or not folder.is_dir():raise ValueError('Invalid PromptHMR camera support folder.')
-    if verify and inventory(folder)!=cfg['files']:raise RuntimeError('PromptHMR camera modules changed. Run Setup_PromptHMR.cmd to repair; previous motion was preserved.')
+    if verify and inventory(folder)!=cfg['files']:raise RuntimeError('PromptHMR 相机模块已更改。请运行 Setup_PromptHMR.cmd 修复；之前的动作已保留。')
     return cfg
 
 

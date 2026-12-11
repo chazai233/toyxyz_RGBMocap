@@ -133,7 +133,7 @@ def capture(project, requested, emit, *, options=None):
     media,info,tracks = capture_inputs(project)
     wanted = [key for key in tracks if not requested or key in requested]
     if not wanted:
-        raise ValueError('Check a person in the People list to track their face.')
+        raise ValueError('请在人物列表中勾选人物以追踪其面部。')
     try:
         previous = FaceArchive(project)
     except (ValueError,OSError,KeyError):
@@ -160,7 +160,7 @@ def capture(project, requested, emit, *, options=None):
         if actor in boxes and (boxes[actor][0].shape != (count, 4) or boxes[actor][1].shape != (count,)):
             raise ValueError('Person tracking has a different frame count.')
     if all(actor in boxes for actor in wanted) and not any(boxes[actor][1].any() for actor in wanted):
-        raise ValueError('No saved face search regions for the checked people. Prepare or reconstruct their motion first.')
+        raise ValueError('已勾选的人物没有已保存的面部搜索区域。请先准备或重建其动作。')
     folder = face_runtime.setup(emit)
     import cv2
     import mediapipe as mp
@@ -223,7 +223,7 @@ def capture(project, requested, emit, *, options=None):
             for slot in candidates.keys()-rejected:
                 valid[slot,frame]=True
             if frame%15==0 or frame==count-1:
-                emit('progress',current=frame+1,total=count,message='Tracking faces')
+                emit('progress',current=frame+1,total=count,message='正在追踪面部')
     if chosen['jaw_from_lips']:
         lips_open(geometry,values,valid,channels,np)
     offsets=np.zeros(geometry.shape[:-1]+(2,),dtype=np.float32)
@@ -238,7 +238,7 @@ def capture(project, requested, emit, *, options=None):
         samples=geometry[i,mask]
         offsets[i,mask]=expression_offsets(samples,samples[best],canonical)
     for i, mask in enumerate(valid):
-        emit('info',message=f'Face tracking Person {actors[i]}: {int(mask.sum())}/{count} frames detected.')
+        emit('info',message=f"面部追踪 人物 {actors[i]}：检测到 {int(mask.sum())}/{count} 帧。")
     media,info,tracks=capture_inputs(project)
     if fingerprint(project,media,info,tracks,options=chosen)!=identity:
         raise ValueError('The input or Person tracks changed during face capture.')

@@ -52,7 +52,7 @@ def direct_video_frames(pipeline_type, video_source_type, sam_video, progress):
         for i in range(n):
             if i % 30 == 0:
                 progress('progress', current=i, total=n,
-                         message='Prepare SAM input: ' + frames.cam_name)
+                         message='准备 SAM 输入：' + frames.cam_name)
             bgr = frames.reader.read_bgr(i)
             if bgr is None or bgr.ndim != 3 or bgr.shape[2] != 3:
                 raise ValueError(f'Cannot decode MAMMA SAM frame {i} in {frames.cam_name}.')

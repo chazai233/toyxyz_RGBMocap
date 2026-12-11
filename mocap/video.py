@@ -18,7 +18,7 @@ def executable(name: str) -> str:
     bundled = ROOT / "tools" / "bin" / f"{name}.exe"
     found = str(bundled) if bundled.exists() else shutil.which(name)
     if not found:
-        raise RuntimeError("Video tools are missing. Check the app installation.")
+        raise RuntimeError('缺少视频工具。请检查程序安装。')
     return found
 
 
@@ -30,10 +30,10 @@ def _probe_frames(path, rate, timeout):
                             creationflags=0x08000000, timeout=timeout)
     frames = json.loads(result.stdout)['frames']
     if not frames:
-        raise ValueError('The video has no readable frames.')
+        raise ValueError('该视频没有可读取的帧。')
     points = [float(frame['best_effort_timestamp_time']) for frame in frames]
     if not all(math.isfinite(point) for point in points) or any(b < a for a, b in zip(points, points[1:])):
-        raise ValueError('Cannot determine the video frame timestamps.')
+        raise ValueError('无法确定视频帧时间戳。')
     last = frames[-1]
     step = next((float(last[key]) for key in ('duration_time','pkt_duration_time')
                  if last.get(key) not in (None,'N/A')), 1 / rate)
@@ -45,14 +45,14 @@ def _probe_frames(path, rate, timeout):
 
 def _probe_header(path, timeout):
     if not path.is_file():
-        raise FileNotFoundError(f"Video not found: {path}")
+        raise FileNotFoundError(f"找不到视频：{path}")
     proc = subprocess.run([executable("ffprobe"), "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)],
                           check=True, capture_output=True, encoding="utf-8", creationflags=0x08000000,
                           timeout=timeout)
     raw = json.loads(proc.stdout)
     stream = next((s for s in raw["streams"] if s["codec_type"] == "video"), None)
     if stream is None:
-        raise ValueError("The selected file has no video track.")
+        raise ValueError('所选文件没有视频轨道。')
     return stream, raw['format']
 
 
@@ -74,7 +74,7 @@ def probe(path: Path, *, include_seek_offset: bool = False, include_rate: bool =
     nominal = Fraction(stream.get('r_frame_rate', '0/1').replace('0/0', '0/1'))
     rate = Fraction(stream.get('avg_frame_rate', '0/1').replace('0/0', '0/1')) or nominal
     if rate <= 0:
-        raise ValueError('Cannot determine the video frame rate.')
+        raise ValueError('无法确定视频帧率。')
     duration = float(stream['duration']) if stream.get('duration') not in (None,'N/A') else 0.
     count = int(stream['nb_frames']) if stream.get('nb_frames') not in (None,'N/A') else 0
     video_start = float(stream['start_time']) if stream.get('start_time') not in (None,'N/A') else 0.
@@ -146,18 +146,18 @@ def original_timing(source, model):
                     continue
                 value = line.split('|', 2)[1].partition('=')[2].strip()
                 if not value.lstrip('-').isdigit():
-                    raise ValueError('Original FPS requires video frame timestamps.')
+                    raise ValueError('原始帧率需要视频帧时间戳。')
                 pts = int(value)
                 if count == 0:
                     first = pts
                 drift = (pts-first)*period.denominator-count*period.numerator
                 low, high = min(low, drift), max(high, drift)
                 if (count and pts <= previous) or high-low > period.denominator:
-                    raise ValueError('Original FPS requires constant frame rate video. Select 30 fps (Default) for this clip.')
+                    raise ValueError('原始帧率需要恒定帧率的视频。此片段请选择“30 fps（默认）”。')
                 previous = pts
                 count += 1
             if process.wait() or count < 4:
-                raise ValueError('Could not verify Original FPS or the video contains fewer than four frames.')
+                raise ValueError('无法验证原始帧率，或视频少于四帧。')
         finally:
             if process.poll() is None:
                 process.kill()
@@ -169,7 +169,7 @@ def original_frames(rate, frames, start, end):
     first = max(0, round(start*rate))
     last = min(frames, round(end*rate))
     if last-first < 4:
-        raise ValueError('Select a range containing at least four source frames.')
+        raise ValueError('请选择至少包含四个源帧的范围。')
     return first, last
 
 
@@ -183,7 +183,7 @@ def write_original_clip(source, target, rate, first, last, cancelled=None):
     run_video_command(command, cancelled)
     info = probe(target, include_rate=True)
     if info['frames'] != count or info['rate'] != rate:
-        raise ValueError('The prepared video does not match the Original FPS frame grid.')
+        raise ValueError('准备好的视频与原始帧率的帧网格不匹配。')
     return info
 
 
@@ -214,11 +214,11 @@ def run_video_command(command, cancelled=None):
                 while process.poll() is None:
                     if cancelled():
                         from .project_save import SaveCancelled
-                        raise SaveCancelled('Project save cancelled. The current project was kept.')
+                        raise SaveCancelled('项目保存已取消。当前项目保持不变。')
                     time.sleep(.05)
                 if process.returncode:
                     errors.seek(0)
-                    raise ValueError('Could not prepare the project video: '+errors.read(4096).decode('utf-8',errors='replace'))
+                    raise ValueError('无法准备项目视频：'+errors.read(4096).decode('utf-8',errors='replace'))
             finally:
                 if process.poll() is None:
                     process.kill()
@@ -246,7 +246,7 @@ def ensure_preview(project: Path, cancelled=None) -> Path:
             "-pix_fmt", "yuv420p", "-y", str(temporary)], cancelled)
         preview = probe(temporary)
         if preview["frames"] != info["frames"] or abs(preview["fps"] - info["fps"]) > .001:
-            raise ValueError("Preview frame timing does not match the analysis video")
+            raise ValueError('预览帧时间与分析视频不匹配')
         temporary.replace(project / "preview.mp4")
         stat = source.stat()
         atomic_json(project / "preview.json", {"version": 1, "source": [stat.st_size, stat.st_mtime_ns],
@@ -262,9 +262,9 @@ def prepare(source: Path, start: float = 0.0, end: float | None = None, motion_t
     from .motion_tools import require_supported_tool
     tool=require_supported_tool(motion_tool)
     if tool.input_setup_only:
-        raise ValueError('MAMMA input setup is available, but multi-view reconstruction is not integrated yet.')
+        raise ValueError('MAMMA 输入设置可用，但尚未集成多视角重建。')
     if fps_mode not in (DEFAULT, ORIGINAL):
-        raise ValueError('Unknown motion FPS mode.')
+        raise ValueError('未知的动作帧率模式。')
     info = probe(source, include_seek_offset=True, include_frame_times=True)
     points = info.pop('frame_times', None)
     corrected_timing = abs(info.pop('seek_offset')) > 1e-6 or bool(points)
@@ -276,12 +276,12 @@ def prepare(source: Path, start: float = 0.0, end: float | None = None, motion_t
         saved_root=workspace.create(project,source,info,motion_tool)
     else:
         saved_root=workspace.root_for(project)
-        if saved_root is None:raise ValueError('Open a model-folder project before reconstructing.')
+        if saved_root is None:raise ValueError('重建前请先打开模型文件夹项目。')
     saved=workspace.read(saved_root)
     offset=float(saved.get('time_offset',0.))
     end = info['duration']+offset if end is None else min(end, info['duration']+offset)
     if start < offset or end <= start:
-        raise ValueError("Check the start and end of the processing range.")
+        raise ValueError('请检查处理范围的起点和终点。')
     from .rife_video import recipe
     interpolation = recipe(rife, info['fps']) if fps_mode == DEFAULT else ''
     if fps_mode == ORIGINAL:
@@ -318,7 +318,7 @@ def prepare(source: Path, start: float = 0.0, end: float | None = None, motion_t
     if manifest_path.exists():
         from .motion_tools import require_supported_project
         if require_supported_project(root).key != motion_tool:
-            raise ValueError('The existing project belongs to a different motion model. Prepare a new project.')
+            raise ValueError('现有项目属于不同的动作模型。请准备新项目。')
     if video.exists() and manifest_path.exists():
         ensure_preview(root, cancelled)
         workspace.set_active(saved_root,motion_tool,root)
@@ -339,14 +339,14 @@ def prepare(source: Path, start: float = 0.0, end: float | None = None, motion_t
         from .rife_video import convert
         frames = round((end - start) * 30)
         if frames < 4:
-            raise ValueError("Select a range containing at least four frames.")
+            raise ValueError('请选择至少包含四帧的范围。')
         convert(source, temporary, start - offset, frames, emit=emit, cancelled=cancelled)
     else:
         run_video_command(command, cancelled)
     if fps_mode == DEFAULT:
         output = probe(temporary)
         if output["frames"] < 4:
-            raise ValueError("Select a range containing at least four frames.")
+            raise ValueError('请选择至少包含四帧的范围。')
         temporary.replace(video)
     fps = float(rate) if fps_mode == ORIGINAL else 30
     timeline = {"start": start, "step": 1 / fps, "frames": output["frames"]}
@@ -374,7 +374,7 @@ def prepare_people_clip(project: Path, first: int, end: int) -> Path:
     tool = require_supported_project(project).key
     state = json.loads((project / 'project.json').read_text(encoding='utf-8'))
     if not 0 <= first < end <= state['frames']:
-        raise ValueError('Invalid person take frame range')
+        raise ValueError('无效的人物片段帧范围')
     if first == 0 and end == state['frames']:
         return project
     source = project / 'input.mp4'
@@ -387,7 +387,7 @@ def prepare_people_clip(project: Path, first: int, end: int) -> Path:
     manifest = target / 'project.json'
     if manifest.exists():
         if require_supported_project(target).key != tool:
-            raise ValueError('Person take media belongs to a different motion model; its files were preserved.')
+            raise ValueError('人物片段媒体属于不同的动作模型；其文件已保留。')
     try:
         record = json.loads(receipt.read_text(encoding='utf-8'))
         output = video.stat()
@@ -411,7 +411,7 @@ def prepare_people_clip(project: Path, first: int, end: int) -> Path:
                 check=True, capture_output=True, creationflags=0x08000000)
             info = probe(temporary)
         if info['frames'] != end-first or abs(info['fps']-state['fps']) > .001:
-            raise ValueError('Person take media does not match its scene frame range')
+            raise ValueError('人物片段媒体与其场景帧范围不匹配')
         temporary.replace(video)
         start = state['start']+first/state['fps']
         child = {**state, 'start': start, 'end': state['start']+end/state['fps'], 'frames': end-first,

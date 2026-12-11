@@ -27,9 +27,9 @@ def profile_for(stage, args=()):
             path=Path(args[args.index('--project')+1])/'project.json'
             model=json.loads(path.read_text(encoding='utf-8')).get('pipeline',{}).get('model')
         except (OSError,ValueError,IndexError) as exc:
-            raise RuntimeError('Cannot select a processing runtime: project metadata is unavailable.') from exc
+            raise RuntimeError('无法选择处理运行环境：项目元数据不可用。') from exc
         if model=='flowhmr': return 'flow'
-        if model not in {None,'gvhmr','exmr','mamma','prompthmr'}: raise RuntimeError('Unsupported saved motion model: '+str(model))
+        if model not in {None,'gvhmr','exmr','mamma','prompthmr'}: raise RuntimeError('不支持的已保存动作模型：'+str(model))
     return 'shared'
 
 def command(root,stage,args=(),*,frozen):
@@ -38,11 +38,11 @@ def command(root,stage,args=(),*,frozen):
         base=PROFILES[spec['base']] if spec['base'] else spec
         python=root/base['folder']/'python.exe'
         if not (root/spec['folder']).is_dir() or not python.is_file():
-            raise RuntimeError(key+' runtime is missing. Run Setup to repair this installation.')
+            raise RuntimeError(key+' 运行环境缺失。请运行安装程序修复此安装。')
         # Isolated mode ignores PYTHONIOENCODING/PYTHONUTF8 from the GUI.
         return [str(python),'-I','-X','utf8',str(root/'worker_boot.py'),stage,*map(str,args)]
     python=root/spec['dev']/'Scripts/python.exe'
-    if not python.is_file(): raise RuntimeError(key+' development runtime is missing. Prepare its pinned environment.')
+    if not python.is_file(): raise RuntimeError(key+' 开发运行环境缺失。请准备其固定版本的环境。')
     return [str(python),'-X','utf8','-m','mocap.worker_progress',stage,*map(str,args)]
 
 def activate(root,key,base_root=None):
@@ -55,19 +55,19 @@ def activate(root,key,base_root=None):
     base_root=Path(base_root).resolve() if base_root else root
     python=base_root/base['folder']/'python.exe'
     if Path(sys.executable).resolve()!=python.resolve():
-        raise RuntimeError('Wrong interpreter for '+key+'. Run Setup to repair this installation.')
-    if '.'.join(map(str,sys.version_info[:3]))!=spec['python']: raise RuntimeError('Unexpected Python version for '+key)
+        raise RuntimeError('解释器错误：'+key+'。请运行安装程序修复此安装。')
+    if '.'.join(map(str,sys.version_info[:3]))!=spec['python']: raise RuntimeError('Python 版本异常：'+key)
     site=base_root/base['folder']/'Lib/site-packages'
     overlay=root/spec['folder'] if spec['base'] else site
-    if not overlay.is_dir(): raise RuntimeError(key+' runtime is missing. Run Setup to repair it.')
+    if not overlay.is_dir(): raise RuntimeError(key+' 运行环境缺失。请运行安装程序修复。')
     if spec['base']: sys.path.insert(0,str(overlay))
     own={d.metadata['Name'].lower().replace('_','-') for d in metadata.distributions(path=[str(overlay)])}
     paths={}
     for name,version in spec['packages'].items():
         dist=metadata.distribution(name);module=importlib.util.find_spec(name)
         if dist.version!=version or module is None or not module.origin:
-            raise RuntimeError('Incompatible '+name+' in '+key+'. Run Setup to repair it.')
+            raise RuntimeError('不兼容的 '+name+' in '+key+'。请运行安装程序修复。')
         actual=Path(module.origin).resolve();expected=overlay if name in own else site
-        if not actual.is_relative_to(expected.resolve()): raise RuntimeError('Unexpected '+name+' import path in '+key+': '+str(actual))
+        if not actual.is_relative_to(expected.resolve()): raise RuntimeError('异常的 '+name+' 导入路径位于 '+key+': '+str(actual))
         paths[name]=str(actual)
     return dict(profile=key,python=str(python),packages=spec['packages'],imports=paths)

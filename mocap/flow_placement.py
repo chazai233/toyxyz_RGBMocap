@@ -29,7 +29,7 @@ def placement_fit(pelvis,anchors,cameras,scene_first,placement_frames=30):
     if pelvis.ndim!=2 or pelvis.shape[1]!=3 or cameras.shape!=(len(pelvis),4,4) or not np.isfinite(pelvis).all():
         raise ValueError('Invalid FlowHMR placement frames')
     if a.ndim!=2 or a.shape[1]!=4 or not 1<=len(a)<=placement_frames or not np.isfinite(a).all():
-        raise ValueError('No valid SAM placement anchors. Reconstruct body features before preparing preview.')
+        raise ValueError('没有有效的 SAM 放置锚点。准备预览前请先重建身体特征。')
     ids=a[:,0].astype(np.int64)
     if not np.array_equal(ids,a[:,0]) or len(np.unique(ids))!=len(ids) or np.any(ids<0) or np.any(ids>=min(len(pelvis),placement_frames)) or np.any(a[:,3]<=.05):
         raise ValueError('Invalid SAM placement anchor indices or depth')
@@ -99,7 +99,7 @@ def ensure(project,generated=False,body=None):
     project=Path(project)
     if current(project):return False
     if not generated and not prediction_current(project):
-        raise ValueError('FlowHMR prediction no longer matches its camera/features/models. Reconstruct 3D before rebuilding placement.')
+        raise ValueError('FlowHMR 预测与其相机/特征/模型不再匹配。重建放置前请先运行“重建 3D”。')
     before=context(project,generated=generated);root=scene_root(project)
     state=json.loads((project/'project.json').read_text(encoding='utf-8'));n=state['frames']
     with np.load(root/'flow_camera.npz',allow_pickle=False) as data:scene_first=data['camera_RT_yup'][0,:3,:3].copy()
@@ -130,13 +130,13 @@ def ensure(project,generated=False,body=None):
     placed.update(scene_offset=offset,source_representation='smplh',flow_version=1,placement_version=VERSION)
     validate_motion(placed,n)
     atomic_json(project/'flow_world_pending.json',dict(version=VERSION))
-    if before!=context(project,generated=generated):raise ValueError('FlowHMR placement inputs changed; retry Prepare Preview.')
+    if before!=context(project,generated=generated):raise ValueError('FlowHMR 放置输入已更改；请重试“准备预览”。')
     save_tensor(project/'hmr4d_results.pt',placed)
     record=dict(context=before,output=file_stat(project/'hmr4d_results.pt'),camera_height=fit['camera_height'],
                 scene_basis=fit['scene_basis'].tolist(),rotation=fit['rotation'].tolist(),offset=fit['offset'].tolist(),
                 anchor_residual_m=fit['anchor_residual_m'],intrinsics=anchors['intrinsics'],
                 method='Official WV yaw; shared scene basis; rigid XZ offset; native height retained')
-    if before!=context(project,generated=generated):raise ValueError('FlowHMR inputs changed during placement commit; retry Prepare Preview.')
+    if before!=context(project,generated=generated):raise ValueError('提交放置期间 FlowHMR 输入发生了变化；请重试“准备预览”。')
     atomic_json(project/'flow_world.json',record)
     sources={name:file_stat(project/name) for name in ('flow_prediction.pt','flow_tokens.pt','flow_camera.npz','flow_placement.json','tracking.npz','flow_world.json')}
     selected=prediction_name(project,generated=generated)

@@ -357,11 +357,11 @@ class PreviewDataLoader(QThread):
                                 if report.get('version',1)<5:
                                     result.summaries[name]['correction_warning']=' '.join(filter(None,(
                                         result.summaries[name]['correction_warning'],
-                                        'Legacy knee correction. Apply Correction to update anatomical bend axes.')))
+                                        '旧版膝部校正。点击“应用校正”以更新解剖学弯曲轴。')))
                                 elif report.get('version',1)<6:
                                     result.summaries[name]['correction_warning']=' '.join(filter(None,(
                                         result.summaries[name]['correction_warning'],
-                                        'Legacy sole correction. Apply Correction to update floor contacts.')))
+                                        '旧版脚底校正。点击“应用校正”以更新地面接触。')))
                                 result.summaries[name]['short_contact_segments']=report.get('short_contact_segments',0)
                                 result.summaries[name]['pelvis_auto_drop']=report.get('max_reach_pelvis_drop_m')
                                 result.summaries[name]['pelvis_auto_raise']=report.get('max_reach_pelvis_raise_m',0.)

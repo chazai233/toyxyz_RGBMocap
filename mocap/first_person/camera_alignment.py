@@ -17,7 +17,7 @@ def save_alignment(path, transform, expected):
     """Transform the track from its currently saved world frame."""
     path = Path(path)
     if file_stat(path) != expected:
-        raise ValueError("The camera take changed. Reopen Adjust Camera.")
+        raise ValueError('相机片段已更改。请重新打开“调整相机”。')
     transform = validate_transform(transform)
     data = load(path)
     rotation, position = data["camera_to_world"], data["camera_position"]

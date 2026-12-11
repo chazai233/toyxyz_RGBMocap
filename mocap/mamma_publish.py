@@ -129,7 +129,7 @@ def publish(job,emit):
             person['takes'].append(dict(first=first,end=end,project=relative))
             projects.append(project)
         person['preview']=person['takes'][0]['project'];people.append(person)
-        emit('progress',current=number,total=len(filenames),message=f'Prepare MAMMA source actor {number}')
+        emit('progress',current=number,total=len(filenames),message=f"准备 MAMMA 源演员 {number}")
     if not projects:raise ValueError('No sufficiently visible MAMMA actor takes could be published.')
     atomic_json(group/'people.json',dict(version=1,input=media_receipt(group),people=people,active=people[0]['id']))
     from .mamma_scene import prepare_cameras
@@ -139,7 +139,7 @@ def publish(job,emit):
     from .export import export_project
     from .correction import run as correct
     for index,project in enumerate(projects):
-        emit('progress',current=index,total=len(projects),message=f'Prepare MAMMA motion, contacts and export bones {index+1}/{len(projects)}')
+        emit('progress',current=index,total=len(projects),message=f"准备 MAMMA 动作、接触和导出骨骼 {index+1}/{len(projects)}")
         export_project(project,'initial')
         if job['correction_enabled']:
             correct(project,emit,selected)

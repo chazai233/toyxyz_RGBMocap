@@ -56,7 +56,7 @@ def load_people(root):
         return None
     state = read_people_json(path)
     if state.get('version') != VERSION or state.get('input') != media_receipt(root):
-        raise ValueError('Person detection is out of date. Run Find person again.')
+        raise ValueError('人物检测已过期。请重新运行“查找人物”。')
     if not isinstance(state.get('people'), list) or len(state['people']) > 256:
         raise ValueError('Invalid person list')
     ids = set()

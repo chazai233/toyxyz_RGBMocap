@@ -36,7 +36,7 @@ def set_neutral(archive, ident, frame):
     if (ident not in archive.index or type(frame) is not int or
             not 0 <= frame < archive.valid.shape[1] or
             not bool(archive.valid[archive.index[ident], frame])):
-        raise ValueError('Choose a frame where this person’s face was tracked successfully.')
+        raise ValueError('请选择该人物面部被成功追踪的帧。')
     value = settings(archive.root)
     if value.get('identity') != archive.identity:
         value = dict(version=1, identity=archive.identity, people={})

@@ -11,7 +11,7 @@ def estimate(pipe,emit):
     from .prompthmr_runtime import configuration
     from .prompthmr_pipeline import link_assets
     folder=activate();engine=configuration()['engine']
-    if any(not ready(BY_KEY[k]) for k in CAMERA_KEYS):raise ValueError('Prepare the Moving Camera files in Model Manager.')
+    if any(not ready(BY_KEY[k]) for k in CAMERA_KEYS):raise ValueError('请在模型管理器中准备移动相机文件。')
     link_assets(__import__('pathlib').Path(engine),CAMERA_LINKS)
     name='pipeline.camera._rgb_windows'
     spec=importlib.util.spec_from_file_location(name,folder/'masked_droid_slam.py')
@@ -36,8 +36,8 @@ def estimate(pipe,emit):
     # Allocate for every possible selected keyframe plus trajectory-fill slots;
     # do not silently drop frames or overflow the upstream fixed-size buffer.
     slam_args.buffer=max(32,len(pipe.images)+16)
-    emit('progress',current=0,total=0,message='Masked DroidCalib camera tracking and Metric3D scale')
-    print(f'PromptHMR camera: DroidCalib + Metric3D ViT-Large; frames={len(pipe.images)}, depth batch=1, keyframe buffer={slam_args.buffer}.',flush=True)
+    emit('progress',current=0,total=0,message='带遮罩的 DroidCalib 相机追踪与 Metric3D 比例')
+    print(f"PromptHMR 相机：DroidCalib + Metric3D ViT-Large；帧数={len(pipe.images)}，深度批大小=1，关键帧缓冲={slam_args.buffer}。",flush=True)
     for m,_ in previous_attention:m.memory_efficient_attention=attention
     hubconf.torch.hub.load_state_dict_from_url=weights
     try:

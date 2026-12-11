@@ -55,13 +55,13 @@ def file_info(path, root):
     """Inspect an entry without accepting linked or redirected parent directories."""
     parts = path.relative_to(root).parts
     if not parts:
-        raise ValueError('Expected a file below a managed folder.')
+        raise ValueError('预期文件位于受管理的文件夹下。')
     current = root
     for part in ('', *parts[:-1]):
         current /= part
         info = current.lstat()
         if not stat.S_ISDIR(info.st_mode) or is_redirected(info):
-            raise ValueError(f'Model storage path is redirected: {current}')
+            raise ValueError(f"模型存储路径被重定向：{current}")
     return path.lstat()
 
 
@@ -89,9 +89,9 @@ def entry(path, root, *, allow_link=False):
     linked = is_redirected(info)
     if linked:
         if not allow_link or not stat.S_ISLNK(info.st_mode):
-            raise ValueError(f'Model file is redirected or stored externally: {path}')
+            raise ValueError(f"模型文件被重定向或存储在外部：{path}")
     elif not stat.S_ISREG(info.st_mode):
-        raise ValueError(f'Model path is not a regular file: {path}')
+        raise ValueError(f"模型路径不是普通文件：{path}")
     identity = (info.st_dev, info.st_ino) if info.st_ino else (path,)
     return FileEntry(path, root, identity, 0 if linked else info.st_size,
                      info.st_nlink, info.st_mtime_ns, linked)
@@ -176,9 +176,9 @@ def removal_plan(keys):
         model = BY_KEY[key]
         installed = installed_files(model)
         if not installed or any(item is None for item in installed):
-            raise ValueError(f'{model.name} changed. Refresh the list and try again.')
+            raise ValueError(f"{model.name} 已更改。请刷新列表后重试。")
         if any(item.path in retained for item in installed):
-            raise ValueError(f'{model.name} shares its storage path with another registered model.')
+            raise ValueError(f"{model.name} 与另一个已注册模型共用存储路径。")
         for item in installed:
             files[item.path] = item
     return tuple(files.values())
@@ -228,12 +228,12 @@ def recover_removal():
     state = json.loads(journal.read_text(encoding='utf-8'))
     txid = state['id']
     if state.get('version') != 1 or len(txid) != 32 or any(c not in '0123456789abcdef' for c in txid):
-        raise ValueError('Invalid model removal record.')
+        raise ValueError('无效的模型删除记录。')
     records = state['files']
     paths = [Path(record['path']) for record in records]
     allowed = recovery_roots(state['keys'], paths)
     if len(paths) != len(set(paths)) or any(path not in allowed or '..' in path.parts for path in paths):
-        raise ValueError('Model removal record leaves managed storage.')
+        raise ValueError('模型删除记录超出了受管理的存储范围。')
     folders = set()
     for index in reversed(range(len(paths))):
         path = paths[index]
@@ -243,13 +243,13 @@ def recover_removal():
         if current is None:
             continue
         if fingerprint(current) != records[index]['fingerprint']:
-            raise ValueError(f'Model removal recovery found a changed file: {stage}')
+            raise ValueError(f"模型删除恢复时发现文件已更改：{stage}")
         if state['committed']:
             stage.unlink()
             if path.is_relative_to(MODELS):
                 folders.add(path.parent)
         elif entry(path, root, allow_link=True):
-            raise ValueError(f'Model removal recovery found a replacement: {path}')
+            raise ValueError(f"模型删除恢复时发现替换文件：{path}")
         else:
             stage.rename(path)
     for folder in sorted(folders, key=lambda path: len(path.parts), reverse=True):
@@ -266,9 +266,9 @@ def recover_removal():
 def remove_models(keys, expected):
     journal = journal_path()
     if entry(journal, HOME):
-        raise ValueError('A previous model removal needs recovery.')
+        raise ValueError('之前的模型删除需要恢复。')
     if removal_plan(keys) != expected:
-        raise ValueError('Model files changed after confirmation. Review the updated list.')
+        raise ValueError('确认后模型文件发生了变化。请检查更新后的列表。')
     if not expected:
         return
     txid = uuid4().hex
@@ -281,7 +281,7 @@ def remove_models(keys, expected):
     try:
         for item, stage in moves:
             if entry(item.path, item.root, allow_link=item.alias) != item or os.path.lexists(stage):
-                raise ValueError(f'Model file changed: {item.path}')
+                raise ValueError(f"模型文件已更改：{item.path}")
             item.path.rename(stage)
         atomic_json(journal, {**state, 'committed': True})
     except (OSError, ValueError):

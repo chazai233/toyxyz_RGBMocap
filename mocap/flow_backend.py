@@ -53,7 +53,7 @@ def activate():
     from .models import BY_KEY,ready
     root=UPSTREAM/'FlowHMR'
     if not (root/'flowhmr/pipeline/v2m_inference.py').is_file():
-        raise RuntimeError('The FlowHMR runtime is missing. Repair or reinstall RGB MoCap.')
+        raise RuntimeError('缺少 FlowHMR 运行环境。请修复或重新安装 RGB MoCap。')
     for key,name in ASSET_LINKS.items():
         model=BY_KEY[key]
         if not ready(model):continue
@@ -104,7 +104,7 @@ def save_tensor(path,value):
 
 def _moving_camera_intrinsics(root, scene):
     """One original-pixel calibration shared by every take in this scene."""
-    message = 'Run camera estimation again before extracting FlowHMR features.'
+    message = '提取 FlowHMR 特征前请重新运行相机估计。'
     if (root / 'flow_camera_pending.json').exists():
         raise ValueError('FlowHMR scene camera estimation is incomplete. ' + message)
     try:
@@ -131,7 +131,7 @@ def _moving_camera_intrinsics(root, scene):
 
 
 def _require_feature_intrinsics(project, expected):
-    message = 'FlowHMR SAM features do not match the scene camera. Run Reconstruct 3D to refresh them.'
+    message = 'FlowHMR SAM 特征与场景相机不匹配。请运行“重建 3D”以刷新。'
     try:
         placement = json.loads((project / 'flow_placement.json').read_text(encoding='utf-8'))
         actual = np.asarray(placement['intrinsics'], dtype=np.float32)
@@ -239,12 +239,12 @@ def camera(project,emit,force=False):
         return project/'flow_camera.npz'
     if interval==-1:
         from .flow_camera import static_camera
-        emit('progress',current=n,total=n,message='Use explicit locked static camera; VGGT skipped')
+        emit('progress',current=n,total=n,message='使用显式锁定的静态相机；跳过 VGGT')
         target=project/'flow_camera.partial.npz'
         np.savez(target,**static_camera(n,state['width'],state['height']))
         os.replace(target,project/'flow_camera.npz')
         return project/'flow_camera.npz'
-    emit('progress',current=0,total=0,message=f'Estimate one scene camera ({interval}-frame sampling)')
+    emit('progress',current=0,total=0,message=f"估计一个场景相机（{interval} 帧采样）")
     from flowhmr.utils.runtime_vggt_camera import extract_vggt_camera
     target=project/'flow_camera.partial.npz'
     target.unlink(missing_ok=True)  # upstream must not reuse a partial extraction
@@ -296,7 +296,7 @@ def _features(project, emit, low_memory, camera_intrinsics):
                       [0, focal, state['height']/2], [0, 0, 1]], np.float32)
     else:
         k = np.asarray(camera_intrinsics, dtype=np.float32)
-        emit('info', message='Using shared VGGT-Omega intrinsics for FlowHMR SAM features and placement.')
+        emit('info', message='FlowHMR 的 SAM 特征和放置使用共享的 VGGT-Omega 内参。')
     fast=saved_fast_sam(project,state)
     options=acceleration_options(project,state)
     from .model_session import acquire, model_key
@@ -316,10 +316,10 @@ def _features(project, emit, low_memory, camera_intrinsics):
                                        low_memory=low_memory,gpu_crops=options['sam_gpu_crop'])
         batch_limit = batch_size
         if fast:
-            emit('info', message=f"Fast SAM acceleration: {batch_size} frame(s) per batch; GPU hand crops {'on' if options['sam_gpu_crop'] else 'off'}.")
-            emit('info', message=f"SAM hand sampling: {'every 4 frames + linear feature interpolation' if options['sam_hand_stride4'] else 'every frame'}; {len(hand_samples)}/{n} hand frames. Body features use every frame.")
+            emit('info', message=f"Fast SAM 加速：每批 {batch_size} 帧；GPU 手部裁剪 {'on' if options['sam_gpu_crop'] else 'off'}。")
+            emit('info', message=f"SAM 手部采样：{'every 4 frames + linear feature interpolation' if options['sam_hand_stride4'] else 'every frame'}；{len(hand_samples)}/{n} 个手部帧。身体特征使用每一帧。")
         if options['sam_batch4'] and low_memory:
-            emit('info', message='Low Memory: using one frame per SAM batch to reduce VRAM. GPU hand crop selection is retained.')
+            emit('info', message='低内存：每个 SAM 批次使用 1 帧以降低显存。保留 GPU 手部裁剪选择。')
         def cpu_batches():
             for begin in range(0,n,batch_size):
                 count=min(batch_size,n-begin);images=[]
@@ -403,8 +403,8 @@ def infer(project,emit):
     pipeline=acquire(model_key('flowhmr',checkpoint,BY_KEY['flow_config'].path,**timing),build)
     if timing and not math.isclose(float(pipeline.fps),timing['fps'],abs_tol=1e-9):
         raise ValueError('FlowHMR did not adopt the Original FPS frame rate.')
-    emit('info',message='FlowHMR attention: query batches of 256; FP32, full temporal context, 20 ODE steps.')
-    emit('progress',current=0,total=20,message='FlowHMR: integrate 20 ODE steps')
+    emit('info',message='FlowHMR 注意力：每批 256 个查询；FP32，完整时间上下文，20 个 ODE 步。')
+    emit('progress',current=0,total=20,message='FlowHMR：积分 20 个 ODE 步')
     from .flow_camera import relative_camera
     with torch.inference_mode():
         output=pipeline.generate(feature=build_feature_dict(tokens,relative_camera(rt),torch.device('cuda')),seeds=[0],length=n,cfg_scale=1.0)
@@ -460,7 +460,7 @@ def run_stage(project,stage,result,emit,force=False):
     if stage in ('flow_features','flowhmr') and hamer_enabled(project):
         from .models import BY_KEY,ready
         absent += [BY_KEY[k] for k in MODEL_KEYS if not ready(BY_KEY[k])]
-    if absent:raise ValueError('Open FlowHMR Model Manager and prepare: '+', '.join(m.name for m in absent))
+    if absent:raise ValueError('请打开 FlowHMR 模型管理器并准备：'+', '.join(m.name for m in absent))
     state=json.loads((project/'project.json').read_text(encoding='utf-8'))
     signature=identity(project,stage)
     if stage == 'flowhmr' and selected != -1:
@@ -515,7 +515,7 @@ def run_stage(project,stage,result,emit,force=False):
         if stage=='flowhmr':outputs+=['flow_hamer_prediction.pt','flow_hamer_hands.npz','flow_hamer_receipt.json']
     committed_identity=identity(project,stage)
     if stage=='flow_features' and committed_identity!=signature:
-        raise RuntimeError('SAM inputs or settings changed during extraction. Reconstruct 3D again; this extraction was not committed.')
+        raise RuntimeError('提取期间 SAM 输入或设置发生了变化。请重新运行“重建 3D”；本次提取未提交。')
     receipt=dict(identity=committed_identity,outputs={name:file_stat(project/name) for name in outputs})
     atomic_json(receipt_path,receipt);pending.unlink(missing_ok=True)
     latest=json.loads((project/'project.json').read_text(encoding='utf-8'))
@@ -537,14 +537,14 @@ def run_post(project,stage,result,emit,force=False):
     kind='initial' if result=='auto' else result
     if kind not in ('initial','corrected_initial'):raise ValueError('FlowHMR supports original or corrected original motion only')
     absent=missing('flow_export')
-    if absent:raise ValueError('Import the SMPL-H neutral body model in FlowHMR Model Manager.')
+    if absent:raise ValueError('请在 FlowHMR 模型管理器中导入 SMPL-H 中性身体模型。')
     validate_length(json.loads((project/'project.json').read_text(encoding='utf-8'))['frames'])
     activate()
     from .flow_placement import ensure_group
     ensure_group(project)
     started=time.monotonic();cached=False
     if stage=='correct':
-        if kind!='corrected_initial':raise ValueError('Select a corrected result')
+        if kind!='corrected_initial':raise ValueError('请选择一个已校正的结果')
         try:
             report=json.loads((project/(kind+'_correction.json')).read_text(encoding='utf-8'))
             from .correction import backend

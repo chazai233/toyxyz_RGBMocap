@@ -53,9 +53,9 @@ def path_error_message(error):
     if os.name != 'nt' or not isinstance(error, OSError):
         return message
     winerror = getattr(error, 'winerror', None)
-    hint = ' Use a shorter installation or project folder, or shorten the filename.'
+    hint = ' 请使用更短的安装或项目文件夹路径，或缩短文件名。'
     if winerror == 206:
-        return 'Windows rejected a path as too long.' + hint + ' ' + message
+        return 'Windows 拒绝了过长的路径。' + hint + ' ' + message
     if winerror not in (2, 3, 123):
         return message
 
@@ -71,11 +71,11 @@ def path_error_message(error):
             continue
         if winerror == 123:
             if any(windows_units(part) > 255 for part in path.parts[1:]):
-                return 'A filename or folder name exceeds 255 UTF-16 characters.' + hint + ' ' + message
+                return '文件名或文件夹名超过 255 个 UTF-16 字符。' + hint + ' ' + message
             continue
         length = windows_units(str(path))
         if length >= 260 and windows_long_paths_enabled() is False:
-            return f'Windows long paths are disabled and this path has {length} UTF-16 characters.' + hint + ' ' + message
+            return f"Windows 长路径支持已禁用，而此路径有 {length} 个 UTF-16 字符。" + hint + ' ' + message
     return message
 
 

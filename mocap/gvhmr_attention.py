@@ -37,11 +37,11 @@ def predict(model,data,project,emit):
     # Never shrink the temporal/key context or move silently to a CPU backend.
     gc.collect();torch.cuda.empty_cache()
     from .memory_mode import announce
-    announce('GVHMR temporal attention','low_memory','Automatic full-context query-split recovery after CUDA memory pressure.',emit)
+    announce('GVHMR 时间注意力','low_memory','CUDA 内存紧张后自动进行完整上下文的查询拆分恢复。',emit)
     free,total=capacity()
     low=gvhmr_plan(frames,0,total)
     if frames<=2048:
-        raise RuntimeError('Not enough free GPU memory for full-context GVHMR. Close GPU apps or trim the clip.')
+        raise RuntimeError('GPU 空闲内存不足，无法运行完整上下文的 GVHMR。请关闭其他占用 GPU 的程序或裁剪片段。')
     low.update(reduced_after_oom=True,
                fits=low['estimated_bytes']<=max(0,free-gpu_reserve(total)))
     atomic_json(project/'gvhmr_attention_plan.json',low)

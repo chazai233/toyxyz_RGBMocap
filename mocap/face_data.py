@@ -150,14 +150,14 @@ class FaceArchive:
                 self.options = _applied_options(self.info, z)
                 self.identity = fingerprint(self.root, self.media, self.info, tracks, options=self.options)
                 if str(z['identity']) != self.identity and verify:
-                    raise ValueError('Face tracking is out of date. Run Track Face again.')
+                    raise ValueError('面部追踪已过期。请重新运行“追踪面部”。')
                 self.ids = z['ids'].tolist()
                 self.channels = z['channels'].tolist()
                 self.valid, self.values, self.offsets = z['valid'], z['values'], z['offsets']
                 self.indices, self.weights = z['indices'], z['weights']
                 self.binding_type = str(z['binding_type'])
         except (BadZipFile, EOFError) as error:
-            raise ValueError('Face tracking data is damaged. Run Track Face again.') from error
+            raise ValueError('面部追踪数据已损坏。请重新运行“追踪面部”。') from error
         n, frames = len(self.ids), int(self.info['frames'])
         if (len(set(self.ids)) != n or self.valid.shape != (n, frames)
                 or self.values.shape != (n, frames, len(self.channels))

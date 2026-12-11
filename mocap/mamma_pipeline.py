@@ -35,12 +35,12 @@ def request(path):
     from .mamma_inputs import video_paths
     paths = video_paths([v['path'] for v in value['inputs']])
     if len(paths) < 2:
-        raise ValueError('MAMMA reconstruction requires at least two synchronized fixed-camera videos.')
+        raise ValueError('MAMMA 重建至少需要两个同步的固定相机视频。')
     if not all(math.isfinite(float(value[k])) for k in ('start','end')) or not 0 <= float(value['start']) < float(value['end']):
         raise ValueError('Invalid common MAMMA trim range.')
     for entry,path in zip(value['inputs'],paths):
         if entry['id']!=path.stem or len(entry['id'])>120:
-            raise ValueError('Use short, unique camera filenames matching their saved camera IDs.')
+            raise ValueError('请使用简短且唯一、与已保存相机 ID 匹配的相机文件名。')
     options=value['options']
     if options.get('camera_mode') not in ('vggt','manual') or not isinstance(options.get('people',0),int) or not 0<=options.get('people',0)<=8:
         raise ValueError('Invalid MAMMA camera/person settings.')
@@ -65,10 +65,10 @@ def validate_inputs(job):
     from .models import BY_KEY
     for value in job['identity']['inputs']:
         if file_stat(value['path'])!=value['stat']:
-            raise ValueError('A source video changed during MAMMA processing. Start a new reconstruction.')
+            raise ValueError('MAMMA 处理期间源视频发生了变化。请开始新的重建。')
     for key,stamp in job['identity']['models'].items():
         if file_stat(BY_KEY[key].path)!=stamp:
-            raise ValueError('A MAMMA model changed during processing. The previous result was preserved.')
+            raise ValueError('处理期间 MAMMA 模型发生了变化。之前的结果已保留。')
 
 
 def prepare(path, job):
@@ -85,7 +85,7 @@ def prepare(path, job):
         saved=entry['metadata']
         keys=('width','height','frames','fps','duration','seek_offset') if 'seek_offset' in saved else ('width','height')
         if any(actual[key]!=saved[key] for key in keys):
-            raise ValueError('Source video metadata changed since it was opened. Open the cameras again.')
+            raise ValueError('打开后源视频元数据发生了变化。请重新打开相机。')
         checked.append({**entry,'metadata':actual})
     common = common_media(checked)
     if (job['end'] > common['duration'] and abs(job['end']-previous['duration'])<=1e-4
@@ -96,18 +96,18 @@ def prepare(path, job):
                                   for v in job['inputs']) else ''
     job['interpolation'] = interpolation
     if not job['start'] < job['end'] <= common['duration']+1e-4:
-        raise ValueError('The common trim extends beyond a camera video.')
+        raise ValueError('共同裁剪范围超出了某个相机视频。')
     n = round((job['end']-job['start'])*30)
     if not 4 <= n <= 1800:
-        raise ValueError('Use 4–1,800 frames for the MAMMA integration; no frames were dropped.')
+        raise ValueError('MAMMA 集成请使用 4–1,800 帧；未丢弃任何帧。')
     if any(m.key not in {'flow_vggt','pear_geocalib'} or job['options']['camera_mode']!='manual' for m in missing('mamma_assets')):
-        raise ValueError('Prepare the missing MAMMA models in Model Manager first.')
+        raise ValueError('请先在模型管理器中准备缺失的 MAMMA 模型。')
     options = job['options']
     if options['camera_mode'] == 'manual':
         match_calibration(options['calibration'], job['inputs'])
         for camera in options['calibration']['cameras'].values():
             if abs(camera['intrinsic_matrix'][0][1])>1e-6 or any(abs(float(v))>1e-9 for v in camera.get('distortion_coeffs',[])):
-                raise ValueError('This camera adapter requires undistorted pinhole video with zero skew and zero lens distortion. It will not silently discard lens calibration.')
+                raise ValueError('此相机适配器要求无畸变的针孔视频（倾斜和镜头畸变均为零），不会静默丢弃镜头标定。')
     runtime = configuration()
     from .mamma_runtime import verify_engine
     verify_engine(runtime)
@@ -122,7 +122,7 @@ def prepare(path, job):
         from .mamma_gravity import support_identity
         try:identity['gravity_support']=support_identity()
         except (OSError,ValueError,KeyError,TypeError) as error:
-            raise RuntimeError('MAMMA background gravity support is unavailable. Close RGB MoCap and run install.cmd, then prepare Scene Gravity / GeoCalib in Model Manager.') from error
+            raise RuntimeError('MAMMA 背景重力支持不可用。请关闭 RGB MoCap 并运行 install.cmd，然后在模型管理器中准备“场景重力 / GeoCalib”。') from error
     identity['runtime']=dict(packages=runtime['packages'],managed_id=runtime.get('managed_id'))
     # All connector code contributes, not just the model prediction script.
     from .paths import ROOT
@@ -152,13 +152,13 @@ def prepare(path, job):
     serial={**job,'root':str(job['root'])}
     atomic_json(path,serial)
     if cached:
-        emit('progress',current=1,total=1,message='Reusing verified MAMMA inference; original and applied edits are retained.')
+        emit('progress',current=1,total=1,message='正在复用已验证的 MAMMA 推理；原始结果和已应用的编辑均保留。')
         return
     atomic_json(slot/'pending.json',identity)
     videos=slot/'videos';videos.mkdir()
     entries=[]
     for i,entry in enumerate(job['inputs']):
-        emit('progress',current=i,total=len(job['inputs']),message='Prepare synchronized camera '+entry['id'])
+        emit('progress',current=i,total=len(job['inputs']),message='准备同步相机 '+entry['id'])
         output=videos/(entry['id']+'.mp4')
         actual=entry['metadata']
         origin=common['clock_start']-actual['seek_offset']
@@ -176,10 +176,10 @@ def prepare(path, job):
                 check=True,creationflags=0x08000000)
         info=probe(output)
         if info['frames']!=n or abs(info['fps']-30)>.001:
-            raise ValueError('Camera frame count differs from the common trim; synchronize or shorten the inputs.')
+            raise ValueError('相机帧数与共同裁剪范围不一致；请同步或缩短输入。')
         entries.append(dict(id=entry['id'],path=str(output),size=[info['width'],info['height']],original_size=[entry['metadata']['width'],entry['metadata']['height']]))
     atomic_json(slot/'inputs.json',entries)
-    emit('progress',current=len(entries),total=len(entries),message='Synchronized camera clips prepared')
+    emit('progress',current=len(entries),total=len(entries),message='同步相机片段已准备')
 
 
 def run_script(engine, section, filename, args):
@@ -246,7 +246,7 @@ def masks(engine, work, job):
         out=cleaned/path.relative_to(raw);out.parent.mkdir(parents=True,exist_ok=True)
         if not write_image(str(out),im):raise OSError('Cannot write cleaned MAMMA mask.')
         count+=1
-    if not count:raise ValueError('MAMMA produced no person masks. Check visibility and the initial camera.')
+    if not count:raise ValueError('MAMMA 未生成任何人物遮罩。请检查人物可见性和初始相机。')
 
 
 def landmarks(engine,work,job):
@@ -308,7 +308,7 @@ def fit(engine,work,job):
         '--downsampled-verts',downsample,'--cam_names',*[v['id'] for v in job['inputs']],
         '--skip_detection_analysis'])
     outputs=list((work/'fit/motion').glob('smplx_params_body_id-*.npz'))
-    if not outputs:raise ValueError('MAMMA did not produce a complete motion result.')
+    if not outputs:raise ValueError('MAMMA 未生成完整的动作结果。')
     outputs.extend([work/'camera-world.json',work/'inputs.json',*(work/'videos').glob('*.mp4'),
                     *(work/'landmarks/motion').glob('*.npz')])
     atomic_json(work/'complete.json',dict(identity=job['identity'],outputs={p.relative_to(work).as_posix():file_stat(p) for p in outputs}))
@@ -342,7 +342,7 @@ def main(argv=None,engine=None):
             from .compute_policy import configure_worker_cpu,gpu_memory_fraction
             torch.set_num_threads(configure_worker_cpu(args.stage));cv2.setNumThreads(1)
             torch.backends.cuda.matmul.allow_tf32=False;torch.backends.cudnn.allow_tf32=False
-            if not torch.cuda.is_available():raise RuntimeError('MAMMA requires a supported CUDA GPU.')
+            if not torch.cuda.is_available():raise RuntimeError('MAMMA 需要受支持的 CUDA GPU。')
             free,total=torch.cuda.mem_get_info();torch.cuda.set_per_process_memory_fraction(gpu_memory_fraction(free,total))
             if args.stage!='mamma_camera':
                 from .memory_mode import select_stage
@@ -362,6 +362,6 @@ def main(argv=None,engine=None):
         message=str(error)
         if isinstance(error,MemoryError) or 'out of memory' in message.lower():
             from .memory_mode import GUIDANCE
-            message='Processing ran out of memory and stopped safely. '+GUIDANCE
+            message='处理时内存不足，已安全停止。'+GUIDANCE
         emit('failed',message=message)
         return 1

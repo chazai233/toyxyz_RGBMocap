@@ -11,12 +11,12 @@ class ProjectSaving:
         if self.busy or self.contact_saving or self.mamma_pending or self.video_path is None:
             return
         if any(info.get('unsaved') for info in self.contact_tracks.values()):
-            self.status.setText('Save the contact timing successfully before saving a project copy.')
+            self.status.setText('保存项目副本前，请先成功保存接触时间。')
             return
         root = self.workspace_root or ((storage_root(self.project) or self.people_root or self.project) if self.project else None)
         suggested = root.parent / (root.name + ' Copy') if root else self.video_path.with_suffix('')
-        name, _ = QFileDialog.getSaveFileName(self, 'Save Project As — New Folder', str(suggested),
-                                              'Project folder (*)', options=QFileDialog.DontConfirmOverwrite)
+        name, _ = QFileDialog.getSaveFileName(self, '项目另存为 — 新文件夹', str(suggested),
+                                              '项目文件夹 (*)', options=QFileDialog.DontConfirmOverwrite)
         if name:
             self.submit_project_save(Path(name))
 
@@ -24,7 +24,7 @@ class ProjectSaving:
         if self.busy or self.contact_saving or self.mamma_pending or self.video_path is None:
             return False
         if any(info.get('unsaved') for info in self.contact_tracks.values()):
-            self.status.setText('Save the contact timing successfully before saving a project copy.')
+            self.status.setText('保存项目副本前，请先成功保存接触时间。')
             return False
         try:
             from .project_save import validate_destination
@@ -58,7 +58,7 @@ class ProjectSaving:
             self.start_jobs([('save_project', ['--request', str(request)])])
             return True
         except (OSError, ValueError) as error:
-            self.status.setText('Cannot save project: ' + str(error))
+            self.status.setText('无法保存项目：' + str(error))
             self.cleanup_project_save()
             return False
 
@@ -72,11 +72,11 @@ class ProjectSaving:
                 setattr(self.motion_view, key, value)
             self.motion_view.auto_fit = False
             self.motion_view.update()
-            self.status.setText('Project saved: ' + str(root))
-            self.task_info.setText(self.task_info.text().replace('Stopped','Done',1))
+            self.status.setText('项目已保存：' + str(root))
+            self.task_info.setText(self.task_info.text().replace('已停止','完成',1))
             self.progress.setRange(0,100);self.progress.setValue(100)
         elif not self.failed:
-            self.status.setText('Project save cancelled. The current project was kept.')
+            self.status.setText('项目保存已取消。当前项目保持不变。')
         self.cleanup_project_save()
         self.update_readiness()
 

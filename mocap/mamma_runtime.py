@@ -21,7 +21,7 @@ ENGINE_FILES = ('LICENSE', 'segmentation/run_ma_masks.py', 'landmarks/run_ma_2d.
 def configuration(root=ROOT):
     path = Path(root)/'.setup/mamma-runtime.json'
     if not path.is_file():
-        raise RuntimeError('MAMMA runtime is not installed. Close the app and run Setup_MAMMA.cmd. See docs/MAMMA.md.')
+        raise RuntimeError('未安装 MAMMA 运行环境。请关闭程序并运行 Setup_MAMMA.cmd。参见 docs/MAMMA.md。')
     if path.stat().st_size > 2*1024**2:
         raise ValueError('Invalid MAMMA runtime configuration.')
     value = json.loads(path.read_text(encoding='utf-8'))
@@ -37,7 +37,7 @@ def configuration(root=ROOT):
     if value.get('version')==3:
         from tools.setup_mamma import identity
         if value.get('managed_id')!=identity(root):
-            raise RuntimeError('MAMMA runtime configuration changed. Close the app and run Setup_MAMMA.cmd; other models and projects are preserved.')
+            raise RuntimeError('MAMMA 运行环境配置已更改。请关闭程序并运行 Setup_MAMMA.cmd；其他模型和项目会保留。')
     return value
 
 
@@ -57,7 +57,7 @@ def activate():
     if cfg.get('version')==3:
         import torch
         if not torch.cuda.is_available() or list(torch.cuda.get_device_capability())!=cfg.get('compute_capability'):
-            raise RuntimeError('MAMMA native kernels were built for a different GPU architecture. Run Setup_MAMMA.cmd on this PC.')
+            raise RuntimeError('MAMMA 原生内核是为不同的 GPU 架构编译的。请在本机上运行 Setup_MAMMA.cmd。')
     engine = Path(cfg['engine'])
     verify_engine(cfg)
     return engine
@@ -78,7 +78,7 @@ def snapshot(engine):
 
 def verify_engine(cfg):
     if snapshot(cfg['engine'])!=cfg.get('engine_files'):
-        raise RuntimeError('MAMMA engine or configuration changed. Run Setup_MAMMA.cmd or revalidate the separately configured environment.')
+        raise RuntimeError('MAMMA 引擎或配置已更改。请运行 Setup_MAMMA.cmd，或重新验证单独配置的环境。')
 
 
 def configure(python, engine, root=ROOT, managed_id=None):

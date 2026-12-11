@@ -10,12 +10,12 @@ BASES=(*BASES,*('handflow_'+name for name in BASES))
 FOOT_COLORS=('#56b6a7','#c78f5f')
 BODY_COLORS=('#ff625f','#bf2528')
 BODY_TRACKS=(
-    ('knee',0,'L knee'),('knee',1,'R knee'),
-    ('shin',0,'L shin'),('shin',1,'R shin'),
-    ('thigh',0,'L thigh / seat'),('thigh',1,'R thigh / seat'),
-    ('elbow',0,'L elbow'),('elbow',1,'R elbow'),
-    ('shoulder',0,'L shoulder'),('shoulder',1,'R shoulder'),
-    ('hip',0,'Pelvis'),('head',0,'Head'),
+    ('knee',0,'左膝'),('knee',1,'右膝'),
+    ('shin',0,'左小腿'),('shin',1,'右小腿'),
+    ('thigh',0,'左大腿 / 臀部'),('thigh',1,'右大腿 / 臀部'),
+    ('elbow',0,'左肘'),('elbow',1,'右肘'),
+    ('shoulder',0,'左肩'),('shoulder',1,'右肩'),
+    ('hip',0,'骨盆'),('head',0,'头部'),
 )
 BODY_KEYS={f'{kind}_{side}':(kind,side) for kind,side,_ in BODY_TRACKS}
 # Correction options limited to frame ranges (option_tracks.py, the timeline's Options group). Saved in the edit
@@ -111,12 +111,12 @@ def read_contact_edits(project, base, context):
     state=contact_state(project,base)
     if not state.get('manual'):return None,{},state.get('revision'),''
     if any(state.get(key)!=context.get(key) for key in ('frames','fps','sources')):
-        return None,{},state.get('revision'),'Saved contact timing edits belong to older motion; automatic contacts are used. Review the tracks.'
+        return None,{},state.get('revision'),'已保存的接触时间编辑属于较旧的动作；已改用自动接触。请检查轨道。'
     filename=state.get('file')
     if filename not in (f'footlock_{base}_edit0.json',f'footlock_{base}_edit1.json'):
         raise ValueError('Invalid foot-lock edit file')
     data=json.loads((Path(project)/filename).read_text(encoding='utf-8'))
-    if data.get('revision')!=state['revision']:raise ValueError('Incomplete foot-lock save; edit the tracks again')
+    if data.get('revision')!=state['revision']:raise ValueError('脚部锁定保存不完整；请重新编辑轨道')
     ranges=data.get('ranges')
     if ranges is not None:ranges=normalize_ranges(ranges,context['frames'])
     body=normalize_body({**data.get('body',{}),**data.get('options',{})},context['frames'])

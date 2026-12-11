@@ -29,7 +29,7 @@ def resolve(root,options):
             if values:estimates.setdefault(row['person'],[]).append(float(np.quantile(values,.05)))
         height=float(np.median([np.median(values) for values in estimates.values()])) if estimates else 0.
         if not estimates:warning='No reliable ground samples. Shared reference floor 0 m is used; adjust it manually if needed.'
-    if inputs(root)!=context or read_config(root)!=options:raise ValueError('Shared floor changed; Apply Correction again.')
+    if inputs(root)!=context or read_config(root)!=options:raise ValueError('共享地面已更改；请重新点击“应用校正”。')
     record=dict(version=VERSION,options=options,inputs=context,floor=float(height),samples=samples,warning=warning,
         signature=signature(options,context,height),method='One common SMPL-H plane; equal-actor median of original sole estimates')
     atomic_json(root/'scene_floor_resolved.json',record)

@@ -12,7 +12,7 @@ VERSION = 2
 def read(root):
     value=json.loads((Path(root)/'project.json').read_text(encoding='utf-8'))
     if value.get('workspace_version')!=VERSION:
-        raise ValueError('This is not a model-folder project. Create a new project from the video.')
+        raise ValueError('这不是模型文件夹项目。请从视频创建新项目。')
     require_supported_tool(value['active_model'])
     for model in value.get('models',{}):require_supported_tool(model)
     return value
@@ -33,7 +33,7 @@ def root_for(project,state=None):
     relative=state.get('workspace_root')
     if relative is None:return None
     root=(project/relative).resolve()
-    if root==project or not project.is_relative_to(root):raise ValueError('Invalid workspace location')
+    if root==project or not project.is_relative_to(root):raise ValueError('无效的工作区位置')
     read(root)
     return root
 
@@ -41,7 +41,7 @@ def root_for(project,state=None):
 def child(root,relative,model=None):
     root=Path(root).resolve();path=(root/relative).resolve()
     boundary=root/model if model else root
-    if path==root or not path.is_relative_to(boundary):raise ValueError('Invalid model project location')
+    if path==root or not path.is_relative_to(boundary):raise ValueError('无效的模型项目位置')
     return path
 
 
@@ -53,7 +53,7 @@ def model_project(root,model,state=None,*,fps_mode=None):
     relative=entry.get('original_active',f'{model}/original') if mode==ORIGINAL else entry.get('active',model)
     path=child(root,relative,model)
     if (path/'project.json').is_file() and require_supported_project(path).key!=model:
-        raise ValueError('Saved model identity does not match its folder. Its files were preserved.')
+        raise ValueError('已保存的模型标识与其文件夹不匹配。其文件已保留。')
     return path
 
 

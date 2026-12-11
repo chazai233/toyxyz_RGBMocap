@@ -48,13 +48,13 @@ def schedule_check(window, report, finished):
         finished(success)
     def timeout():
         process.kill()
-        complete(False, "Startup worker check timed out")
+        complete(False, '启动工作进程检查超时')
     process.setWorkingDirectory(str(ROOT))
     environment = QProcessEnvironment.systemEnvironment()
     environment.insert("PYTHONIOENCODING", "utf-8")
     process.setProcessEnvironment(environment)
     process.finished.connect(lambda code, status: complete(
-        code == 0 and status == QProcess.NormalExit, f"Worker exit code {code}"))
+        code == 0 and status == QProcess.NormalExit, f"工作进程退出代码 {code}"))
     process.errorOccurred.connect(lambda error: complete(False, process.errorString()))
     timer.timeout.connect(timeout)
     process.start(worker_command("diagnose")[0], ["-B", "-c", code, str(ROOT)])

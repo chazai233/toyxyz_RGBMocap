@@ -55,7 +55,7 @@ def infer(project,emit,n):
             if not ok:raise ValueError('Cannot read HandFlow video frame '+str(i))
             prediction=detector.predict(image,conf=.3,verbose=False,imgsz=640,device=0,half=False)[0].boxes
             allboxes[i],valid[i],scores[i]=assign_hands(prediction.xyxy.cpu().numpy(),prediction.conf.cpu().numpy(),prediction.cls.cpu().numpy(),wrists[i],actors[i])
-            if i%30==0:emit('progress',stage='handflow',current=i,total=n,message='HandFlow: detecting this actor\'s hands')
+            if i%30==0:emit('progress',stage='handflow',current=i,total=n,message='HandFlow：检测该演员的手部')
     finally:capture.release()
     del detector,prediction,image;gc.collect();torch.cuda.empty_cache()
     from omegaconf import OmegaConf
@@ -121,7 +121,7 @@ def infer(project,emit,n):
                     with contextlib.redirect_stdout(io.StringIO()):
                         pending.extend((i,int(side),image.shape[0],image.shape[1],dataset[k]) for k,side in enumerate(sides))
                 if len(pending)>=batch_limit:execute(pending);pending=[]
-                if i%30==0:emit('progress',stage='handflow',current=i,total=n,message='HandFlow: detecting and encoding this actor\'s hands')
+                if i%30==0:emit('progress',stage='handflow',current=i,total=n,message='HandFlow：检测并编码该演员的手部')
             if pending:execute(pending)
     finally:capture.release();hook.remove();captured.clear()
     del hamer,compressor,pending;gc.collect();torch.cuda.empty_cache()
@@ -156,7 +156,7 @@ def infer(project,emit,n):
             if side==0:
                 mirror=np.diag([-1.,1.,1.]);r=mirror@r@mirror
             rotations[:,side]=r
-            emit('progress',stage='handflow',current=side+1,total=2,message='HandFlow: refining finger motion over time')
+            emit('progress',stage='handflow',current=side+1,total=2,message='HandFlow：随时间优化手指动作')
     if not np.isfinite(rotations).all():raise ValueError('HandFlow produced invalid finger rotations.')
     return rotations,valid,dict(fp32=True,seed=0,window=16,overlap=2,ode_steps=3,window_batch=wrapper.limit,
         crop_batch=batch_limit,seconds=time.monotonic()-started,body_and_wrists_unchanged=True,

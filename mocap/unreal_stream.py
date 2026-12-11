@@ -61,17 +61,17 @@ def configuration(root):
                 or sha256(module.read_bytes()).hexdigest() != data['module']
                 or sha256((engine / 'Engine/Build/Build.version').read_bytes()).hexdigest() != data['engine_build']
                 or not (engine / 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe').is_file()):
-            raise ValueError('Unreal Live Link support changed. Run Setup_UnrealStream.cmd again.')
+            raise ValueError('Unreal Live Link 支持已更改。请重新运行 Setup_UnrealStream.cmd。')
         if 'build_id' in data:
             engine_modules = engine / 'Engine/Binaries/Win64/UnrealEditor.modules'
             sender_modules = module.with_name('UnrealEditor.modules')
             build_id = data['build_id']
             if any(json.loads(path.read_text(encoding='utf-8-sig')).get('BuildId') != build_id
                    for path in (engine_modules, sender_modules)):
-                raise ValueError('The prebuilt Live Link sender does not match this Unreal Engine BuildId. Run Setup_UnrealStream.cmd again.')
+                raise ValueError('预编译的 Live Link 发送器与此 Unreal Engine BuildId 不匹配。请重新运行 Setup_UnrealStream.cmd。')
         return engine, project
     except (OSError, KeyError, TypeError, json.JSONDecodeError) as error:
-        raise ValueError('Run Setup_UnrealStream.cmd with a matching prebuilt sender ZIP or the Unreal C++ build tools.') from error
+        raise ValueError('请使用匹配的预编译发送器 ZIP 或 Unreal C++ 编译工具运行 Setup_UnrealStream.cmd。') from error
 
 
 def local_transforms(world, parents):
@@ -336,7 +336,7 @@ class UnrealStream:
             except socket.timeout:
                 data = None
             if data == b'':
-                raise OSError('Live Link bridge disconnected. Select Retry to restart it.')
+                raise OSError('Live Link 桥接已断开。请选择“重试”以重新启动。')
             if data:
                 incoming.extend(data)
                 if len(incoming) > 4096:
@@ -349,5 +349,5 @@ class UnrealStream:
                     self.original_fps = report.get('original_fps') is True
                     status_at = now
             if now-status_at > 10:
-                raise TimeoutError('Live Link bridge stopped responding. Select Retry.')
+                raise TimeoutError('Live Link 桥接停止响应。请选择“重试”。')
             self.changed.wait(.02 if latest[3] is None else .005)

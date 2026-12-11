@@ -23,7 +23,7 @@ def sha(data):
 def command(args):
     python = ROOT / 'runtime_exmr/python.exe'
     if not python.is_file():
-        raise RuntimeError('Run install.cmd to prepare the base runtime for Track Face.')
+        raise RuntimeError('请运行 install.cmd 为“追踪面部”准备基础运行环境。')
     return [str(python), '-B', '-I', '-X', 'utf8', '-u', str(ROOT/'face_worker_boot.py'), *map(str, args)]
 
 
@@ -37,7 +37,7 @@ def setup(emit):
             for name, spec in [('face_landmarker.task', MODEL), ('canonical.obj', CANONICAL)]))
 
     if not ready():
-        emit('progress', current=0, total=0, message='Preparing the optional Face Landmarker CPU runtime')
+        emit('progress', current=0, total=0, message='正在准备可选的 Face Landmarker CPU 运行环境')
         base.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix='prepare-', dir=base) as term:
             staging = Path(term)/'runtime'

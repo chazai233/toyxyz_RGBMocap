@@ -75,7 +75,7 @@ def camera_scale_sample(matches, depths, first, last, displacement, k):
 
 def displacement_scale(samples, k):
     if not samples:
-        raise ValueError('Could not calibrate the moving camera from static background. Use a clip with visible background and parallax.')
+        raise ValueError('无法根据静态背景标定移动相机。请使用背景可见且有视差的片段。')
     center = np.median([sample[3] for sample in samples])
     factors = np.r_[0., np.geomspace(center*.35, center*2.6, 45)]
 

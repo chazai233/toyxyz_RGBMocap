@@ -21,11 +21,11 @@ class TakeChoice:
 
     @property
     def status(self):
-        return 'Ready' if self.issue is None else self.issue.status
+        return '就绪' if self.issue is None else self.issue.status
 
     @property
     def frames(self):
-        return f'Frames {self.first + 1}–{self.end}'
+        return f"第 {self.first + 1}–{self.end} 帧"
 
     @property
     def stem(self):
@@ -34,7 +34,7 @@ class TakeChoice:
 
     @property
     def label(self):
-        return f'{self.person_name}, Take {self.number} ({self.frames.lower()})'
+        return f"{self.person_name}，片段 {self.number}（{self.frames.lower()}）"
 
 
 @dataclass(frozen=True)
@@ -44,7 +44,7 @@ class TakeIssue:
     action: str
 
     def report(self, label):
-        return f'{label}\nReason: {self.reason}\nWhat to do: {self.action}'
+        return f"{label}\n原因：{self.reason}\n解决方法：{self.action}"
 
 
 def correction_reason(project, kind):
@@ -54,27 +54,27 @@ def correction_reason(project, kind):
     from .scene_floor import receipt_matches
 
     if pending_path(project, kind, 'correct').is_file():
-        return 'A previous Motion Correction run did not finish.'
+        return '之前的动作校正运行未完成。'
     path=project/f'{kind}_correction.json'
     if not path.is_file():
-        return 'This take has no saved correction for the selected motion.'
+        return '此片段没有所选动作的已保存校正。'
     try:
         state=json.loads((project/'project.json').read_text(encoding='utf-8'))
         report=json.loads(path.read_text(encoding='utf-8'))
         model = state.get('pipeline', {}).get('model', 'gvhmr')
         if correction_options(report.get('options',{}), model=model, result=kind)!=effective_options(project,state,kind):
-            return 'The saved motion was corrected with different correction or floor settings.'
+            return '已保存的动作是用不同的校正或地面设置校正的。'
         if not receipt_matches(project,state,report.get('shared_floor')):
-            return 'The saved correction uses an older shared scene floor or camera placement.'
+            return '已保存的校正使用了较旧的共享场景地面或相机位置。'
         if report.get('contact_revision')!=contact_revision(project,base_result(kind)):
-            return 'The contact-lock timings changed after the last correction.'
+            return '上次校正后接触锁定时间已更改。'
         if not (project/RESULTS[kind][0]).is_file():
-            return 'The corrected motion file is missing.'
+            return '校正后的动作文件缺失。'
         if 'fps' in report and report['fps']!=state.get('fps',30):
-            return 'The frame rate was changed after the last correction.'
+            return '上次校正后帧率已更改。'
     except (OSError,ValueError,KeyError,TypeError):
-        return 'The saved correction data could not be read or verified.'
-    return 'The saved correction no longer matches this take’s motion or body model.'
+        return '无法读取或验证已保存的校正数据。'
+    return '保存的校正与该片段的动作或身体模型不再匹配。'
 
 
 def diagnose_take(project, kind, pending_contacts=False):
@@ -82,45 +82,45 @@ def diagnose_take(project, kind, pending_contacts=False):
     from .result_artifacts import artifacts_current, pending_path
 
     if pending_contacts:
-        return TakeIssue('Pending contact edits', 'There are contact-lock edits that have not finished saving.',
-                         'Finish saving the contact edits, then click Apply Correction.')
+        return TakeIssue('有待保存的接触编辑', '有接触锁定编辑尚未保存完成。',
+                         '完成接触编辑的保存后，点击“应用校正”。')
     if is_project(project):
         if result_is_current(project,'initial'):
-            return TakeIssue('Apply Correction', 'The saved SOMA correction is missing or no longer matches this take.',
-                             'Select the take and click Apply Correction.')
-        return TakeIssue('Reconstruct 3D', 'The saved SOMA motion is missing, incomplete, or out of date.',
-                         'Select the take and click Reconstruct 3D.')
+            return TakeIssue('应用校正', '已保存的 SOMA 校正缺失或与该片段不再匹配。',
+                             '选择该片段并点击“应用校正”。')
+        return TakeIssue('重建 3D', '已保存的 SOMA 动作缺失、不完整或已过期。',
+                         '选择该片段并点击“重建 3D”。')
 
     if any((project/name).is_file() for name in ('flowhmr_pending.json','exmr_pending.json')):
-        return TakeIssue('Reconstruct 3D', 'A previous 3D reconstruction did not finish.',
-                         'Select the take and click Reconstruct 3D.')
+        return TakeIssue('重建 3D', '之前的 3D 重建未完成。',
+                         '选择该片段并点击“重建 3D”。')
     if not (project/RESULTS['initial'][0]).is_file():
-        return TakeIssue('Reconstruct 3D', 'This take has no saved 3D body motion.',
-                         'Select the take and click Reconstruct 3D.')
+        return TakeIssue('重建 3D', '此片段没有已保存的 3D 身体动作。',
+                         '选择该片段并点击“重建 3D”。')
     bases=result_sources(base_result(kind))
     if any(not (project/RESULTS[base][0]).is_file() for base in bases):
-        return TakeIssue('Reconstruct 3D', 'The take has body motion, but the selected refinement result is missing.',
-                         'Choose an available motion result or run Reconstruct 3D with the intended refinement options.')
+        return TakeIssue('重建 3D', '该片段有身体动作，但缺少所选的优化结果。',
+                         '请选择可用的动作结果，或使用预期的优化选项运行“重建 3D”。')
     if (project/'flow_prediction.pt').is_file():
         from .flow_placement import needs_update
         if needs_update(project):
-            reason=('A previous FlowHMR placement update did not finish.' if (project/'flow_world_pending.json').is_file()
-                    else 'The saved FlowHMR placement no longer matches its camera or motion inputs.')
-            return TakeIssue('Prepare Preview', reason,
-                             'Click Prepare Preview. Reconstruct 3D if the app reports an invalid prediction.')
+            reason=('之前的 FlowHMR 位置更新未完成。' if (project/'flow_world_pending.json').is_file()
+                    else '已保存的 FlowHMR 位置与其相机或动作输入不再匹配。')
+            return TakeIssue('准备预览', reason,
+                             '点击“准备预览”。如果程序报告预测无效，请运行“重建 3D”。')
     if kind.startswith('corrected_') and not result_is_current(project,kind):
         if all(result_is_current(project,base) for base in bases):
-            return TakeIssue('Apply Correction', correction_reason(project,kind),
-                             'Select the take and click Apply Correction.')
+            return TakeIssue('应用校正', correction_reason(project,kind),
+                             '选择该片段并点击“应用校正”。')
     if pending_path(project,kind,'export').is_file() or (project/f'{kind}_mixamo_pending.json').is_file():
-        reason='A previous preview or export-skeleton preparation did not finish.'
+        reason='之前的预览或导出骨架准备未完成。'
     elif not result_is_current(project,base_result(kind)):
-        return TakeIssue('Reconstruct 3D', 'The selected source motion no longer matches its inputs or model.',
-                         'Reconstruct the take, or choose another available motion result.')
+        return TakeIssue('重建 3D', '所选源动作与其输入或模型不再匹配。',
+                         '请重建该片段，或选择其他可用的动作结果。')
     elif not artifacts_current(project,kind):
-        reason='The preview files are missing or no longer match the selected motion.'
+        reason='预览文件缺失或与所选动作不再匹配。'
     elif not (project/f'{kind}_mixamo.json').is_file():
-        reason='The export skeleton has not been prepared for the selected motion.'
+        reason='尚未为所选动作准备导出骨架。'
     else:
-        reason='The saved export skeleton no longer matches the selected motion or preview.'
-    return TakeIssue('Prepare Preview', reason, 'Select the take and click Prepare Preview.')
+        reason='已保存的导出骨架与所选动作或预览不再匹配。'
+    return TakeIssue('准备预览', reason, '选择该片段并点击“准备预览”。')

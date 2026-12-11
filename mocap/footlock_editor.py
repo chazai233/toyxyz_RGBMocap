@@ -8,13 +8,13 @@ from .foot_contacts import BODY_COLORS, BODY_TRACKS, FOOT_COLORS, normalize_trac
 from .option_tracks import OPTION_TRACKS
 CONTACT_COLORS=(*FOOT_COLORS,"#79a9db","#bf8dcf")
 FIXED_CONTACT_ROWS=len(CONTACT_COLORS)
-BODY_SUMMARY_LABEL='Body'
+BODY_SUMMARY_LABEL='身体'
 # The Options group, above Body: one row per entry of option_tracks.OPTION_TRACKS, each limiting a correction option
 # to its intervals. Stored after the body rows; not part of the Body summary.
-OPTIONS_SUMMARY_LABEL='Options'
-OPTIONS_TIP='Frame ranges of correction options. Only enabled correction options appear here.'
+OPTIONS_SUMMARY_LABEL='选项'
+OPTIONS_TIP='校正选项的帧范围。只显示已启用的校正选项。'
 OPTION_ROW=FIXED_CONTACT_ROWS+len(BODY_TRACKS)
-CONTACT_LABELS=("L foot","R foot","L hand","R hand",*(label for _,_,label in BODY_TRACKS),*(track.label for track in OPTION_TRACKS))
+CONTACT_LABELS=('左脚','右脚','左手','右手',*(label for _,_,label in BODY_TRACKS),*(track.label for track in OPTION_TRACKS))
 
 
 class FootLockEditor:
@@ -38,17 +38,17 @@ class FootLockEditor:
         self._contacts_supported=True
         self.object_contact_bounds=None
         self.options_toggle=QToolButton(self)
-        self.options_toggle.setAccessibleName('Option tracks')
+        self.options_toggle.setAccessibleName('选项轨道')
         self.options_toggle.setCheckable(True)
         self.options_toggle.setAutoRaise(True)
         self.options_toggle.toggled.connect(self._toggle_options)
         self.contacts_toggle=QToolButton(self)
-        self.contacts_toggle.setAccessibleName('Body contact tracks')
+        self.contacts_toggle.setAccessibleName('身体接触轨道')
         self.contacts_toggle.setCheckable(True)
         self.contacts_toggle.setAutoRaise(True)
         self.contacts_toggle.toggled.connect(self._toggle_contacts)
         self.contact_scroll=QScrollBar(Qt.Vertical,self)
-        self.contact_scroll.setAccessibleName('Scroll body contact tracks')
+        self.contact_scroll.setAccessibleName('滚动身体接触轨道')
         self.contact_scroll.valueChanged.connect(self.update)
 
     @property
@@ -98,7 +98,7 @@ class FootLockEditor:
         expanded = self.contacts_toggle.isChecked()
         self.contacts_toggle.setVisible(bool(body_rows))
         self.contacts_toggle.setArrowType(Qt.DownArrow if expanded else Qt.RightArrow)
-        self.contacts_toggle.setToolTip('Collapse body contact tracks' if expanded else 'Expand body contact tracks')
+        self.contacts_toggle.setToolTip('折叠身体接触轨道' if expanded else '展开身体接触轨道')
         toggle_x = ui_px(12) + self.fontMetrics().horizontalAdvance(BODY_SUMMARY_LABEL)
         self.contacts_toggle.setGeometry(toggle_x, self.contact_summary_y(), ui_px(22), self.TRACK_HEIGHT)
         y = self.contact_detail_y()
@@ -119,7 +119,7 @@ class FootLockEditor:
         expanded = self.options_toggle.isChecked()
         self.options_toggle.setVisible(bool(self._option_rows()))
         self.options_toggle.setArrowType(Qt.DownArrow if expanded else Qt.RightArrow)
-        self.options_toggle.setToolTip('Collapse option tracks' if expanded else 'Expand option tracks')
+        self.options_toggle.setToolTip('折叠选项轨道' if expanded else '展开选项轨道')
         toggle_x = ui_px(12) + self.fontMetrics().horizontalAdvance(OPTIONS_SUMMARY_LABEL)
         self.options_toggle.setGeometry(toggle_x, self.options_summary_y(), ui_px(22), self.TRACK_HEIGHT)
 
@@ -414,9 +414,9 @@ class FootLockEditor:
         self._record_change(row, track, track, 0 if apply else None)
 
     def _add_full_contact_actions(self, menu, row):
-        noun = 'Range' if row >= OPTION_ROW else 'Contact'
-        menu.addAction(f'Apply {noun} to Entire Track', lambda: self._set_full_contact_track(row, True))
-        menu.addAction('Clear Entire Track', lambda: self._set_full_contact_track(row, False))
+        noun = '范围' if row >= OPTION_ROW else '接触'
+        menu.addAction(f"对整条轨道应用{noun}", lambda: self._set_full_contact_track(row, True))
+        menu.addAction('清除整条轨道', lambda: self._set_full_contact_track(row, False))
 
     def mouseDoubleClickEvent(self,event):
         foot=self._contact_row(event)
@@ -452,7 +452,7 @@ class FootLockEditor:
         if foot is None and not group_rows:return
         event.accept()
         menu=QMenu(self)
-        noun='Contact' if self.object_contact_bounds is not None else 'Lock'
+        noun='接触' if self.object_contact_bounds is not None else '锁定'
         if group_rows:
             for row in group_rows:
                 submenu = QMenu(CONTACT_LABELS[row], menu)
@@ -465,20 +465,20 @@ class FootLockEditor:
             self._selected_contact=(foot,index) if index is not None else None
             self.update()
             option = foot >= OPTION_ROW
-            menu.addAction('Add Range Here' if option else 'Add Contact Here',
+            menu.addAction('在此添加范围' if option else '在此添加接触',
                            lambda:self.add_contact(foot,min(self.maximum(),self._edge_position(event))))
-            remove=menu.addAction('Delete Selected Range' if option else f'Delete Selected {noun}',self.delete_contact)
+            remove=menu.addAction('删除所选范围' if option else f"删除所选{noun}",self.delete_contact)
             remove.setEnabled(self._selected_contact is not None)
         menu.addSeparator()
-        undo=menu.addAction('Undo',self.undo_contact);undo.setEnabled(bool(self._undo_contacts))
-        redo=menu.addAction('Redo',self.redo_contact);redo.setEnabled(bool(self._redo_contacts))
+        undo=menu.addAction('撤销',self.undo_contact);undo.setEnabled(bool(self._undo_contacts))
+        redo=menu.addAction('重做',self.redo_contact);redo.setEnabled(bool(self._redo_contacts))
         menu.addSeparator()
         if foot is not None and foot < OPTION_ROW:
-            menu.addAction('Reset This Track to Automatic',lambda:self.reset_contact_foot(foot))
+            menu.addAction('将此轨道重置为自动',lambda:self.reset_contact_foot(foot))
         elif foot is not None and not on_label:  # on its name, Apply Range to Entire Track does this already
-            menu.addAction('Reset This Track to Whole Clip',lambda:self.reset_contact_foot(foot))
+            menu.addAction('将此轨道重置为整个片段',lambda:self.reset_contact_foot(foot))
         if not options_label and (foot is None or foot < OPTION_ROW):  # Reset Locks leaves the option rows as they are
-            menu.addAction(f'Reset All {noun}s to Automatic',self.contacts_reset.emit)
+            menu.addAction(f"将所有{noun}重置为自动",self.contacts_reset.emit)
         self._contact_menu_row = (OPTIONS_SUMMARY_LABEL if options_label else BODY_SUMMARY_LABEL) if group_rows else foot
         self.update()
         try:
@@ -518,7 +518,7 @@ class FootLockEditor:
                     start,end=track[index]
                     if is_light_theme():p.setPen(QColor('#333e48'))
                     p.drawText(rect,Qt.AlignCenter,f'{start+1}–{end}' if self._selected_contact==(foot,index) else
-                               ('Contact' if self.object_contact_bounds is not None else 'On' if foot>=OPTION_ROW else 'Lock'))
+                               ('接触' if self.object_contact_bounds is not None else '开' if foot>=OPTION_ROW else '锁定'))
         p.restore()
 
     def paint_contact_tracks(self, p):
@@ -555,8 +555,8 @@ class FootLockEditor:
             self._paint_contact_label(p, y, foot, label)
             if not self.contacts_available:
                 p.setPen(QColor(theme_color('#777777')))
-                message = ('No reconstructed person or matching clip interval' if self.object_contact_bounds is not None
-                           else 'Apply Correction to generate locks')
+                message = ('没有已重建的人物或匹配的片段区间' if self.object_contact_bounds is not None
+                           else '点击“应用校正”以生成锁定')
                 p.drawText(QRectF(self.LEFT+8,y,max(0,self.width()-self.LEFT-25),self.TRACK_HEIGHT),Qt.AlignVCenter,message)
                 continue
             if foot < FIXED_CONTACT_ROWS:
@@ -569,7 +569,7 @@ class FootLockEditor:
             if foot>=OPTION_ROW and not self.contacts[foot] and not (self._foot_drag and self._foot_drag['foot']==foot):
                 # A ticked option with no range acts on no frame: say Off rather than leave the row blank.
                 p.setPen(QColor(theme_color('#777777')))
-                p.drawText(QRectF(self.LEFT+8,y,max(0,self.width()-self.LEFT-25),self.TRACK_HEIGHT),Qt.AlignVCenter,'Off')
+                p.drawText(QRectF(self.LEFT+8,y,max(0,self.width()-self.LEFT-25),self.TRACK_HEIGHT),Qt.AlignVCenter,'关')
         p.restore()
 
     def paint_contact_selection(self,p):

@@ -27,7 +27,7 @@ def body_path(project):
         return BY_KEY['smplx'].path
     entry = state.get('mamma_body')
     if not isinstance(entry, dict):
-        raise ValueError('MAMMA actor body data is missing. Prepare its source result again.')
+        raise ValueError('缺少 MAMMA 演员身体数据。请重新准备其源结果。')
     name = entry.get('file', '')
     path = (project/name).resolve()
     if not name or not path.is_relative_to(project) or path == project:

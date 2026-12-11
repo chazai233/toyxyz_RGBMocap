@@ -210,7 +210,7 @@ def main() -> int:
             return 0
         if args.stage == "download":
             from .models import download, BY_KEY
-            emit("progress", current=0, total=0, message="Downloading " + BY_KEY[args.model].name)
+            emit("progress", current=0, total=0, message='正在下载 ' + BY_KEY[args.model].name)
             result = download(args.model)
             emit("downloaded", path=str(result), model=args.model)
             return 0
@@ -227,7 +227,7 @@ def main() -> int:
         project = args.project.resolve()
         require_supported_project(project)
         if require_supported_project(project).key=='exmr' and args.stage not in ('exmr_preprocess','exmr_features','exmr','people','person','track','rig','mesh','export','correct'):
-            raise ValueError('This stage is not compatible with ExMR. Its original prediction has been preserved.')
+            raise ValueError('此阶段与 ExMR 不兼容。其原始预测已保留。')
         if require_supported_project(project).key=='exmr' and args.stage.startswith('exmr'):
             from .exmr_backend import run_stage
             run_stage(project,args.stage,args.result,emit,force=args.force)
@@ -246,7 +246,7 @@ def main() -> int:
             elif args.stage in ('mesh','rig'):
                 from .export import export_project
                 output=export_project(project,args.result)
-            else:raise ValueError('Use this model\'s dedicated reconstruction pipeline; generic inference stages cannot process this project.')
+            else:raise ValueError('请使用此模型专用的重建流程；通用推理阶段无法处理此项目。')
             emit('complete',stage=args.stage,output=str(output),cached=False,elapsed=time.monotonic()-started)
             return 0
         if args.stage == 'rig':
@@ -281,7 +281,7 @@ def main() -> int:
         from .models import missing
         unavailable = missing(args.stage)
         if unavailable:
-            emit("blocked", message="Prepare the required models first.", models=[m.key for m in unavailable])
+            emit("blocked", message='请先准备所需的模型。', models=[m.key for m in unavailable])
             return 3
         manifest_path = project / "project.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -292,7 +292,7 @@ def main() -> int:
             memory=psutil.virtual_memory()
             free=total=None
             if args.stage=='people':
-                if not torch.cuda.is_available():raise RuntimeError('A supported NVIDIA CUDA GPU is required for person detection.')
+                if not torch.cuda.is_available():raise RuntimeError('人物检测需要受支持的 NVIDIA CUDA GPU。')
                 free,total=torch.cuda.mem_get_info()
             if free is not None:
                 set_memory_budget(free,total)
@@ -314,10 +314,10 @@ def main() -> int:
                 raise ValueError("FootMR requires --result footmr_initial or footmr_refined")
             outputs["footmr"] = RESULTS[body_result(args.result)][0]
         if args.stage=='handflow':
-            if not has_handflow(args.result):raise ValueError('Select a HandFlow result.')
+            if not has_handflow(args.result):raise ValueError('请选择一个 HandFlow 结果。')
             outputs['handflow']=RESULTS[base_result(args.result)][0]
         if args.stage=='correct':
-            if not args.result.startswith('corrected_'):raise ValueError('Select a corrected result')
+            if not args.result.startswith('corrected_'):raise ValueError('请选择一个已校正的结果')
             outputs['correct']=RESULTS[args.result][0]
         record = manifest.get("stages", {}).get(args.stage, {})
         expected = project / outputs[args.stage]
@@ -363,7 +363,7 @@ def main() -> int:
         free=None
         if args.stage in ('track','pva','features','gvhmr','refine','footmr','handflow'):
             if not torch.cuda.is_available():
-                raise RuntimeError('A supported NVIDIA CUDA GPU is required for this model. Check System in Help for details.')
+                raise RuntimeError('此模型需要受支持的 NVIDIA CUDA GPU。详情请在“帮助”中使用“检查系统”。')
             free,total=torch.cuda.mem_get_info()
         memory=psutil.virtual_memory()
         if free is not None:
@@ -422,10 +422,10 @@ def main() -> int:
                     state.setdefault("stages", {})[args.stage] = {"status": "failed", "error": message}
                     atomic_json(state_path, state)
             except Exception as log_error:
-                print('Cannot save the processing error: '+path_error_message(log_error), file=sys.stderr, flush=True)
+                print('无法保存处理错误：'+path_error_message(log_error), file=sys.stderr, flush=True)
         if isinstance(error,MemoryError) or 'out of memory' in message.lower():
             from .memory_mode import GUIDANCE
-            message='Processing ran out of memory and stopped safely. '+GUIDANCE+' Completed stages can be reused.'
+            message='处理时内存不足，已安全停止。'+GUIDANCE+' 已完成的阶段可以复用。'
         emit("failed", stage=args.stage, message=message)
         return 1
 
